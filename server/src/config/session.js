@@ -26,6 +26,11 @@ function createSessionMiddleware() {
     },
     pool
   );
+  if (typeof sessionStore.on === 'function') {
+    sessionStore.on('error', (err) => {
+      console.error('[SessionStore] MySQL session store error:', err.code || err.message);
+    });
+  }
   activeSessionStores.add(sessionStore);
 
   return session({

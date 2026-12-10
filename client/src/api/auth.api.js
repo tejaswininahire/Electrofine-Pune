@@ -1,25 +1,50 @@
 import { apiRequest, setCsrfToken } from './client';
 
-export async function fetchCsrfToken() {
-  const res = await apiRequest('/auth/csrf', {
+let inFlightCsrfPromise = null;
+let inFlightMePromise = null;
+
+export function fetchCsrfToken() {
+  if (inFlightCsrfPromise) {
+    return inFlightCsrfPromise;
+  }
+
+  inFlightCsrfPromise = apiRequest('/auth/csrf', {
     method: 'GET',
     skipUnauthorizedHandler: true,
-  });
-  if (res.ok && res.data?.csrfToken) {
-    setCsrfToken(res.data.csrfToken);
-  }
-  return res;
+  })
+    .then((res) => {
+      if (res.ok && res.data?.csrfToken) {
+        setCsrfToken(res.data.csrfToken);
+      }
+      return res;
+    })
+    .finally(() => {
+      inFlightCsrfPromise = null;
+    });
+
+  return inFlightCsrfPromise;
 }
 
-export async function fetchCurrentUser() {
-  const res = await apiRequest('/auth/me', {
+export function fetchCurrentUser() {
+  if (inFlightMePromise) {
+    return inFlightMePromise;
+  }
+
+  inFlightMePromise = apiRequest('/auth/me', {
     method: 'GET',
     skipUnauthorizedHandler: true,
-  });
-  if (res.ok && res.data?.csrfToken) {
-    setCsrfToken(res.data.csrfToken);
-  }
-  return res;
+  })
+    .then((res) => {
+      if (res.ok && res.data?.csrfToken) {
+        setCsrfToken(res.data.csrfToken);
+      }
+      return res;
+    })
+    .finally(() => {
+      inFlightMePromise = null;
+    });
+
+  return inFlightMePromise;
 }
 
 export async function loginRequest(email, password) {

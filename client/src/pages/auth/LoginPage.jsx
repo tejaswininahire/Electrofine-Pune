@@ -35,6 +35,7 @@ export function LoginPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submitting) return;
     setErrorMessage('');
 
     const trimmedEmail = email.trim();

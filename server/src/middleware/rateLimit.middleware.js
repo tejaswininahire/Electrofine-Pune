@@ -4,12 +4,13 @@ const { ipKeyGenerator } = rateLimit;
 const loginRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 5,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   handler: (req, res) => {
     res.status(429).json({
       status: 'error',
-      message: 'Too many login attempts. Please try again later.',
+      message: 'Too many failed login attempts. Please wait 15 minutes and try again.',
     });
   },
 });

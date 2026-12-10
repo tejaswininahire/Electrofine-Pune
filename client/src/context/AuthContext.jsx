@@ -8,6 +8,37 @@ import {
 import { getCsrfToken, setCsrfToken, setUnauthorizedHandler } from '../api/client';
 import { AuthContext } from './authContextValue';
 
+// Deduplicates concurrent StrictMode mount checks so only one /auth/me + /auth/csrf runs
+let inFlightSessionCheck = null;
+
+function resolveSessionState() {
+  if (inFlightSessionCheck) {
+    return inFlightSessionCheck;
+  }
+
+  inFlightSessionCheck = (async () => {
+    // Check /api/auth/me first; when authenticated it also returns the active CSRF token.
+    const meRes = await fetchCurrentUser();
+    if (meRes.ok && meRes.data?.user) {
+      return { authenticated: true, user: meRes.data.user };
+    }
+
+    if (meRes.status === 403) {
+      setCsrfToken(null);
+    }
+
+    if (!getCsrfToken() || meRes.status === 403) {
+      await fetchCsrfToken().catch(() => {});
+    }
+
+    return { authenticated: false, user: null };
+  })().finally(() => {
+    inFlightSessionCheck = null;
+  });
+
+  return inFlightSessionCheck;
+}
+
 export function AuthProvider({ children }) {
   const [status, setStatus] = useState('loading'); // 'loading' | 'authenticated' | 'unauthenticated'
   const [user, setUser] = useState(null);
@@ -21,21 +52,13 @@ export function AuthProvider({ children }) {
   const refreshSession = useCallback(async () => {
     setStatus('loading');
     try {
-      // 1. Bootstrap CSRF token & session cookie first
-      await fetchCsrfToken();
-
-      // 2. Check current authenticated session via /api/auth/me
-      const meRes = await fetchCurrentUser();
-      if (meRes.ok && meRes.data?.user) {
-        setUser(meRes.data.user);
+      const result = await resolveSessionState();
+      if (result.authenticated && result.user) {
+        setUser(result.user);
         setStatus('authenticated');
       } else {
         setUser(null);
         setStatus('unauthenticated');
-        if (meRes.status === 401 || meRes.status === 403) {
-          setCsrfToken(null);
-          await fetchCsrfToken();
-        }
       }
     } catch {
       setUser(null);
@@ -53,19 +76,14 @@ export function AuthProvider({ children }) {
 
     async function initSession() {
       try {
-        await fetchCsrfToken();
-        const meRes = await fetchCurrentUser();
+        const result = await resolveSessionState();
         if (cancelled) return;
-        if (meRes.ok && meRes.data?.user) {
-          setUser(meRes.data.user);
+        if (result.authenticated && result.user) {
+          setUser(result.user);
           setStatus('authenticated');
         } else {
           setUser(null);
           setStatus('unauthenticated');
-          if (meRes.status === 401 || meRes.status === 403) {
-            setCsrfToken(null);
-            await fetchCsrfToken();
-          }
         }
       } catch {
         if (!cancelled) {
@@ -96,10 +114,21 @@ export function AuthProvider({ children }) {
       return { ok: true, user: res.data.user };
     }
 
+    // If CSRF token was stale (e.g. session expired or server restarted), refresh it for the next attempt
+    if (res.status === 403) {
+      setCsrfToken(null);
+      await fetchCsrfToken().catch(() => {});
+    }
+
+    const fallbackMessage =
+      res.status === 429
+        ? 'Too many failed login attempts. Please wait 15 minutes and try again.'
+        : 'Unable to sign in. Please try again.';
+
     return {
       ok: false,
       status: res.status,
-      message: res.data?.message || 'Unable to sign in. Please try again.',
+      message: res.data?.message || fallbackMessage,
     };
   }, []);
 
