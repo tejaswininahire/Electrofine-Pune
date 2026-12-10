@@ -28,6 +28,8 @@ Electrofine is an e-waste collection and consultancy web application migrated fr
 │   │   └── utils/              # Role constants & default route helpers
 │   ├── .env.example
 │   └── package.json
+├── database/
+│   └── greencycle_db_schema.sql  # Structure-only SQL schema for local development
 ├── server/                     # Node.js + Express backend
 │   ├── migrations/             # Incremental SQL migrations (001–004)
 │   ├── src/
@@ -59,7 +61,15 @@ Electrofine is an e-waste collection and consultancy web application migrated fr
 
 ---
 
-## 4. Installation
+## 4. Team Onboarding & Installation
+
+Follow this sequence when setting up a fresh clone locally:
+
+1. **Clone the repository** and open `02_MERN_Migration/`.
+2. **Install dependencies** in root, `client/`, and `server/`.
+3. **Create and import the local database schema** (see [Section 6](#6-database-setup--migrations)).
+4. **Create local environment files** from `.env.example` (see [Section 5](#5-environment-configuration)).
+5. **Start the backend and frontend** in separate terminals (see [Section 7](#7-running-the-application-locally)).
 
 Root, `client/`, and `server/` each have their own `package.json` and `package-lock.json`. Install dependencies cleanly using `npm ci` in all three folders:
 
@@ -80,7 +90,9 @@ npm ci
 
 ## 5. Environment Configuration
 
-Copy the `.env.example` templates and fill in your own local values. **Never commit `.env` files.**
+Every developer must create their own local `server/.env` and `client/.env` from the corresponding `.env.example` templates and fill in their own local values. **Never commit `.env` files.**
+
+> **Note:** SMTP credentials are only required for email functionality (account verification, password reset, staff setup, and pickup schedule emails). Placeholder values in `.env.example` do not enable email sending.
 
 ### Backend (`server/.env`)
 
@@ -122,18 +134,25 @@ If omitted, `client/src/api/client.js` defaults to `http://localhost:5000/api`. 
 
 ## 6. Database Setup & Migrations
 
-### Prerequisite: Base Database Schema
+### First-Time Local Setup (Structure-Only Schema)
 
-The files in `server/migrations/` are **incremental migrations**, not a full initial schema. Ensure the base `greencycle_db` schema (containing `users`, `pickup_requests`, `contact_requests`, `notifications`, `feedback`, `password_resets`, `activity_logs`, `collection_agents`, `rate_limits`, `user_stats`) is already imported into your local MySQL/MariaDB server before running migrations.
+1. Start local **MySQL / MariaDB** using XAMPP (or another compatible MySQL/MariaDB installation).
+2. Open **phpMyAdmin** (or a MySQL client) and create an empty database named `greencycle_db`.
+3. Select `greencycle_db` in phpMyAdmin and import `database/greencycle_db_schema.sql`.
+4. This SQL file contains **only the database structure**, not production or user records.
 
 ### Migrations (`server/migrations/`)
 
-Take a database backup first, then apply the four SQL migrations in order (each is meant to run once):
+The exported `database/greencycle_db_schema.sql` already includes the structural changes represented by migrations `001`–`004`:
 
-1. `001_phase2b_sessions_and_verification.sql` — Creates the `sessions` table required by `express-mysql-session` and adds `users.verification_token_expires`.
-2. `002_add_users_auth_version.sql` — Adds `users.auth_version` (`INT(11) UNSIGNED NOT NULL DEFAULT 1`) for O(1) session invalidation on password changes/resets.
-3. `003_add_pickup_requests_assigned_collector_id.sql` — Adds `pickup_requests.assigned_collector_id` (nullable FK to `users.user_id`) while preserving legacy `assigned_to`.
-4. `004_add_pickup_requests_qr_token_hash.sql` — Adds `pickup_requests.qr_token_hash` and `qr_token_expires` for hashed 24-hour collector QR verification.
+1. `001_phase2b_sessions_and_verification.sql` — `sessions` table and `users.verification_token_expires`.
+2. `002_add_users_auth_version.sql` — `users.auth_version`.
+3. `003_add_pickup_requests_assigned_collector_id.sql` — `pickup_requests.assigned_collector_id` (foreign key to `users.user_id`).
+4. `004_add_pickup_requests_qr_token_hash.sql` — `pickup_requests.qr_token_hash` and `pickup_requests.qr_token_expires`.
+
+**Important:** For a fresh local setup using `database/greencycle_db_schema.sql`, **do NOT execute migrations `001`–`004` again**. Re-running them on the imported schema may cause duplicate-column, index, or constraint errors.
+
+These migration files are retained in `server/migrations/` for reference and schema history. Any future migration must be reviewed before execution.
 
 ---
 
@@ -211,6 +230,7 @@ npx playwright test
 
 ## 11. Git Collaboration & Security Reminders
 
-- **Never commit** `server/.env`, `client/.env`, `.env.*` files, SMTP credentials, `SESSION_SECRET`, or `.sql` database dumps/backups.
+- `database/greencycle_db_schema.sql` is an intentionally tracked, **structure-only** schema file for local onboarding.
+- **Never commit** personal database backups, SQL exports containing real records, `server/.env`, `client/.env`, `.env.*` files, SMTP credentials, or `SESSION_SECRET`.
 - Keep `node_modules/`, `client/dist/`, `test-results/`, and `playwright-report/` untracked (excluded by `.gitignore`).
 - Before staging files (`git add`), run `git status` to verify no `.env` or private backup files appear as untracked.
