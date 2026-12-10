@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+/node_modules/
+
+# Environment & Secrets (keep .env.example templates tracked)
+.env
+.env.*
+!.env.example
+
+# Frontend Build Output
+dist/
+dist-ssr/
+
+# Logs & Temporary Files
+*.log
+*.tmp
+
+# Database Backups (keep server/migrations/*.sql tracked)
+server/backups/
+
+# Playwright & Test Artifacts
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
