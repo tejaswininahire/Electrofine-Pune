@@ -203,11 +203,13 @@ export function ContactPage() {
               types of electronic waste.
             </p>
             <iframe
-              title="Electrofine Collection Center Map"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3784.5150035520455!2d73.82153940939307!3d18.460317182549034!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bc29538471a1005%3A0xa94e4852c482e2ce!2sElectrofine%20Recycling%20Pvt%20Ltd.!5e0!3m2!1sen!2sin!4v1771091724797!5m2!1sen!2sin"
+              title="PCMC E-waste Recycling & Hobby Center Location"
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d967019.4349010258!2d72.73011142778121!3d18.77944176880901!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bc2b90049f6ed4f%3A0x8edadd1018485f31!2sPCMC%20E-waste%20recycling%20and%20plastic%20Recyling%20%26%20Hobby%20Center!5e0!3m2!1sen!2sin!4v1796921862833!5m2!1sen!2sin"
               className="pub-contact-map"
+              style={{ border: 0 }}
+              allowFullScreen
               loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
+              referrerPolicy="strict-origin-when-cross-origin"
             />
             <div className="status-panel" style={{ marginTop: '14px', marginBottom: 0 }}>
               <p style={{ margin: '0 0 6px', fontSize: '0.92rem' }}>
