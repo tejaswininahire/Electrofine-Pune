@@ -71,87 +71,102 @@ export function HomePage() {
   return (
     <PublicLayout>
       <section className="pub-hero">
-        <div className="pub-hero-left">
-          <p className="pub-eyebrow">
-            {isCustomer
-              ? `Welcome Back, ${user?.first_name || 'Member'}`
-              : 'Sustainable E-Waste Solutions'}
-          </p>
-          <h1 className="pub-hero-title">
-            Transform Electronic Waste Into Environmental Impact
-          </h1>
-          <p className="pub-hero-desc">
-            Professional e-waste collection, responsible recycling, and compliant chain-of-custody
-            services for a cleaner, greener future.
-          </p>
-          <div className="pub-hero-actions">
-            <Link to={pickupHref} className="btn">
-              Schedule Pickup
-            </Link>
-            {isCustomer ? (
-              <Link to="/dashboard" className="btn btn-outline-green">
-                My Dashboard
+        <video
+          className="pub-hero-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+        >
+          <source src="/assets/hero-video.mp4" type="video/mp4" />
+        </video>
+        <div className="pub-hero-overlay" aria-hidden="true" />
+
+        <div className="pub-hero-inner">
+          <div className="pub-hero-left">
+            <p className="pub-eyebrow">
+              {isCustomer
+                ? `Welcome Back, ${user?.first_name || 'Member'}`
+                : 'Sustainable E-Waste Solutions'}
+            </p>
+            <h1 className="pub-hero-title">
+              Transform Electronic Waste Into Environmental Impact
+            </h1>
+            <p className="pub-hero-desc">
+              Professional e-waste collection, responsible recycling, and compliant chain-of-custody
+              services for a cleaner, greener future.
+            </p>
+            <div className="pub-hero-actions">
+              <Link to={pickupHref} className="btn">
+                Schedule Pickup
               </Link>
+              {isCustomer ? (
+                <Link to="/dashboard" className="btn btn-outline-green">
+                  My Dashboard
+                </Link>
+              ) : (
+                <Link to="/services" className="btn btn-outline-green">
+                  Explore Services
+                </Link>
+              )}
+            </div>
+          </div>
+
+          <div className="pub-hero-right">
+            {isCustomer && customerStats ? (
+              <div className="pub-stats-grid">
+                <div className="pub-stat-card pub-stat-1">
+                  <div className="pub-stat-label">Total Requests</div>
+                  <div className="pub-stat-number">{customerStats.total_requests ?? 0}</div>
+                  <div className="pub-stat-sub">Submitted Pickups</div>
+                </div>
+                <div className="pub-stat-card pub-stat-2">
+                  <div className="pub-stat-label">E-Waste Recycled</div>
+                  <div className="pub-stat-number">
+                    {Number(customerStats.total_waste_kg || 0).toFixed(1)} kg
+                  </div>
+                  <div className="pub-stat-sub">Total Collected</div>
+                </div>
+                <div className="pub-stat-card pub-stat-3">
+                  <div className="pub-stat-label">Completed Pickups</div>
+                  <div className="pub-stat-number">{customerStats.completed_pickups ?? 0}</div>
+                  <div className="pub-stat-sub">Verified Collections</div>
+                </div>
+                <div className="pub-stat-card pub-stat-4">
+                  <div className="pub-stat-label">CO₂ Emissions Saved</div>
+                  <div className="pub-stat-number">
+                    {Number(customerStats.estimated_co2_saved_kg || 0).toFixed(1)} kg
+                  </div>
+                  <div className="pub-stat-sub">Environmental Impact</div>
+                </div>
+              </div>
             ) : (
-              <Link to="/services" className="btn btn-outline-green">
-                Explore Services
-              </Link>
+              <div className="pub-stats-grid">
+                <div className="pub-stat-card pub-stat-1">
+                  <div className="pub-stat-label">Cables &amp; Wires</div>
+                  <div className="pub-stat-number">90–95%</div>
+                  <div className="pub-stat-sub">Material Recovery Rate</div>
+                </div>
+                <div className="pub-stat-card pub-stat-2">
+                  <div className="pub-stat-label">Batteries</div>
+                  <div className="pub-stat-number">85–90%</div>
+                  <div className="pub-stat-sub">Certified Recovery Rate</div>
+                </div>
+                <div className="pub-stat-card pub-stat-3">
+                  <div className="pub-stat-label">Circuit Boards</div>
+                  <div className="pub-stat-number">80–85%</div>
+                  <div className="pub-stat-sub">Precious Metal Recovery</div>
+                </div>
+                <div className="pub-stat-card pub-stat-4">
+                  <div className="pub-stat-label">Mobile Devices</div>
+                  <div className="pub-stat-number">75–80%</div>
+                  <div className="pub-stat-sub">Component Recovery</div>
+                </div>
+              </div>
             )}
           </div>
-        </div>
-
-        <div className="pub-hero-right">
-          {isCustomer && customerStats ? (
-            <div className="pub-stats-grid">
-              <div className="pub-stat-card pub-stat-1">
-                <div className="pub-stat-label">Total Requests</div>
-                <div className="pub-stat-number">{customerStats.total_requests ?? 0}</div>
-                <div className="pub-stat-sub">Submitted Pickups</div>
-              </div>
-              <div className="pub-stat-card pub-stat-2">
-                <div className="pub-stat-label">E-Waste Recycled</div>
-                <div className="pub-stat-number">
-                  {Number(customerStats.total_waste_kg || 0).toFixed(1)} kg
-                </div>
-                <div className="pub-stat-sub">Total Collected</div>
-              </div>
-              <div className="pub-stat-card pub-stat-3">
-                <div className="pub-stat-label">Completed Pickups</div>
-                <div className="pub-stat-number">{customerStats.completed_pickups ?? 0}</div>
-                <div className="pub-stat-sub">Verified Collections</div>
-              </div>
-              <div className="pub-stat-card pub-stat-4">
-                <div className="pub-stat-label">CO₂ Emissions Saved</div>
-                <div className="pub-stat-number">
-                  {Number(customerStats.estimated_co2_saved_kg || 0).toFixed(1)} kg
-                </div>
-                <div className="pub-stat-sub">Environmental Impact</div>
-              </div>
-            </div>
-          ) : (
-            <div className="pub-stats-grid">
-              <div className="pub-stat-card pub-stat-1">
-                <div className="pub-stat-label">Cables &amp; Wires</div>
-                <div className="pub-stat-number">90–95%</div>
-                <div className="pub-stat-sub">Material Recovery Rate</div>
-              </div>
-              <div className="pub-stat-card pub-stat-2">
-                <div className="pub-stat-label">Batteries</div>
-                <div className="pub-stat-number">85–90%</div>
-                <div className="pub-stat-sub">Certified Recovery Rate</div>
-              </div>
-              <div className="pub-stat-card pub-stat-3">
-                <div className="pub-stat-label">Circuit Boards</div>
-                <div className="pub-stat-number">80–85%</div>
-                <div className="pub-stat-sub">Precious Metal Recovery</div>
-              </div>
-              <div className="pub-stat-card pub-stat-4">
-                <div className="pub-stat-label">Mobile Devices</div>
-                <div className="pub-stat-number">75–80%</div>
-                <div className="pub-stat-sub">Component Recovery</div>
-              </div>
-            </div>
-          )}
         </div>
       </section>
 
