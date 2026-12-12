@@ -355,34 +355,22 @@ export function PublicLayout({ children }) {
             />
             <div className="pub-social-row">
               <a
-                href="https://facebook.com/Electrofine.Recycling"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Electrofine Facebook"
-                className="pub-social-btn"
-                style={{ background: '#1877f2' }}
-              >
-                f
-              </a>
-              <a
                 href="https://www.instagram.com/electrofine.recycling"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Electrofine Instagram"
                 className="pub-social-btn"
-                style={{ background: '#e1306c' }}
               >
-                IG
+                <img src="/assets/instagram.png" alt="Instagram" />
               </a>
               <a
-                href="https://x.com/E_Recycling_"
+                href="https://facebook.com/Electrofine.Recycling"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Electrofine X"
+                aria-label="Electrofine Facebook"
                 className="pub-social-btn"
-                style={{ background: '#000000' }}
               >
-                X
+                <img src="/assets/facebook.png" alt="Facebook" />
               </a>
               <a
                 href="https://www.youtube.com/@electrofinerecycling"
@@ -390,9 +378,17 @@ export function PublicLayout({ children }) {
                 rel="noreferrer"
                 aria-label="Electrofine YouTube"
                 className="pub-social-btn"
-                style={{ background: '#ff0000' }}
               >
-                YT
+                <img src="/assets/youtube.png" alt="YouTube" />
+              </a>
+              <a
+                href="https://www.linkedin.com"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Electrofine LinkedIn"
+                className="pub-social-btn"
+              >
+                <img src="/assets/linkedin.png" alt="LinkedIn" />
               </a>
             </div>
           </div>
