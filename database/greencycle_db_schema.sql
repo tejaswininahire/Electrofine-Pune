@@ -380,6 +380,24 @@ ALTER TABLE `user_stats`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- Table structure for table `public_inquiries`
+--
+
+CREATE TABLE IF NOT EXISTS `public_inquiries` (
+  `inquiry_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `full_name` varchar(120) NOT NULL,
+  `phone` varchar(20) NOT NULL,
+  `email` varchar(255) DEFAULT NULL,
+  `address` text NOT NULL,
+  `waste_type` varchar(100) NOT NULL,
+  `message` text NOT NULL,
+  `status` enum('new','contacted','closed') NOT NULL DEFAULT 'new',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`inquiry_id`),
+  KEY `idx_public_inquiries_status_created` (`status`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
 -- Constraints for dumped tables
 --
 

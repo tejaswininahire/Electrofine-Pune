@@ -127,6 +127,19 @@ const adminStaffRateLimiter = rateLimit({
   },
 });
 
+const inquiryRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({
+      status: 'error',
+      message: 'Too many inquiries submitted. Please try again later.',
+    });
+  },
+});
+
 module.exports = {
   loginRateLimiter,
   registerRateLimiter,
@@ -137,4 +150,5 @@ module.exports = {
   resetPasswordIpRateLimiter,
   changePasswordRateLimiter,
   adminStaffRateLimiter,
+  inquiryRateLimiter,
 };

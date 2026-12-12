@@ -4,8 +4,21 @@ import { PublicLayout } from '../components/layout/PublicLayout';
 import { useAuth } from '../hooks/useAuth';
 import { ROLES } from '../utils/roles';
 import { createPickupRequest, submitFeedback } from '../api/customer.api';
+import { submitPublicInquiry } from '../api/public.api';
 import { fetchCsrfToken } from '../api/auth.api';
 import { getCsrfToken } from '../api/client';
+
+const PHONE_REGEX = /^[0-9+\-\s()]{7,20}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const INITIAL_INQUIRY_FORM = {
+  full_name: '',
+  phone: '',
+  email: '',
+  address: '',
+  waste_type: '',
+  message: '',
+  website: '',
+};
 
 export function ContactPage() {
   const { isAuthenticated, user } = useAuth();
@@ -28,6 +41,11 @@ export function ContactPage() {
   const [fbSubmitting, setFbSubmitting] = useState(false);
   const [fbError, setFbError] = useState('');
   const [fbSuccess, setFbSuccess] = useState('');
+
+  const [inquiryForm, setInquiryForm] = useState(INITIAL_INQUIRY_FORM);
+  const [inqSubmitting, setInqSubmitting] = useState(false);
+  const [inqError, setInqError] = useState('');
+  const [inqSuccess, setInqSuccess] = useState('');
 
   async function handlePickupSubmit(e) {
     e.preventDefault();
@@ -91,6 +109,73 @@ export function ContactPage() {
       setFbError('Unable to connect to the server. Please try again.');
     } finally {
       setFbSubmitting(false);
+    }
+  }
+
+  async function handleInquirySubmit(e) {
+    e.preventDefault();
+    if (inqSubmitting) return;
+    setInqError('');
+    setInqSuccess('');
+
+    const full_name = inquiryForm.full_name.trim();
+    const phone = inquiryForm.phone.trim();
+    const email = inquiryForm.email.trim();
+    const address = inquiryForm.address.trim();
+    const waste_type = inquiryForm.waste_type.trim();
+    const message = inquiryForm.message.trim();
+
+    if (!full_name || full_name.length > 120) {
+      setInqError('Please enter your full name (max 120 characters).');
+      return;
+    }
+    if (!phone || !PHONE_REGEX.test(phone)) {
+      setInqError('Please enter a valid phone number (7–20 characters).');
+      return;
+    }
+    if (email && (!EMAIL_REGEX.test(email) || email.length > 255)) {
+      setInqError('Please enter a valid email address or leave it blank.');
+      return;
+    }
+    if (!address || address.length > 1000) {
+      setInqError('Please enter your address or location.');
+      return;
+    }
+    if (!waste_type || waste_type.length > 100) {
+      setInqError('Please specify the e-waste type.');
+      return;
+    }
+    if (!message || message.length > 2000) {
+      setInqError('Please enter a brief message or description.');
+      return;
+    }
+
+    setInqSubmitting(true);
+    try {
+      if (!getCsrfToken()) {
+        await fetchCsrfToken();
+      }
+      const res = await submitPublicInquiry({
+        full_name,
+        phone,
+        email,
+        address,
+        waste_type,
+        message,
+        website: inquiryForm.website,
+      });
+      if (res.ok && res.data?.status === 'success') {
+        setInqSuccess(
+          res.data.message || 'Your inquiry has been submitted. Our team will contact you shortly.'
+        );
+        setInquiryForm(INITIAL_INQUIRY_FORM);
+      } else {
+        setInqError(res.data?.message || 'Unable to submit inquiry. Please try again.');
+      }
+    } catch {
+      setInqError('Unable to connect to the server. Please try again.');
+    } finally {
+      setInqSubmitting(false);
     }
   }
 
@@ -223,6 +308,130 @@ export function ContactPage() {
                 <strong>Hours:</strong> Mon–Sat, 9:00 AM – 6:00 PM
               </p>
             </div>
+          </div>
+        </section>
+
+        <section className="pub-section" id="public-inquiry">
+          <div className="pub-section-head center">
+            <h2>Quick Pickup &amp; Contact Inquiry</h2>
+            <p>
+              Do not have an account or prefer a direct call? Submit your details below without
+              registering and our team will reach out to assist you.
+            </p>
+          </div>
+
+          <div className="portal-card" style={{ maxWidth: '760px', margin: '0 auto' }}>
+            <form onSubmit={handleInquirySubmit} noValidate className="auth-form">
+              {inqError && (
+                <div className="alert-error" role="alert">
+                  {inqError}
+                </div>
+              )}
+              {inqSuccess && (
+                <div className="alert-success" role="status">
+                  {inqSuccess}
+                </div>
+              )}
+
+              <div
+                aria-hidden="true"
+                style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}
+              >
+                <label htmlFor="inq-website">Website</label>
+                <input
+                  id="inq-website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={inquiryForm.website}
+                  onChange={(e) => setInquiryForm((p) => ({ ...p, website: e.target.value }))}
+                />
+              </div>
+
+              <div className="form-row-2">
+                <div className="form-group">
+                  <label htmlFor="inq-full-name">Full Name</label>
+                  <input
+                    id="inq-full-name"
+                    type="text"
+                    value={inquiryForm.full_name}
+                    onChange={(e) => setInquiryForm((p) => ({ ...p, full_name: e.target.value }))}
+                    placeholder="Enter your full name"
+                    disabled={inqSubmitting}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="inq-phone">Phone Number</label>
+                  <input
+                    id="inq-phone"
+                    type="tel"
+                    value={inquiryForm.phone}
+                    onChange={(e) => setInquiryForm((p) => ({ ...p, phone: e.target.value }))}
+                    placeholder="e.g., +91 9876543210"
+                    disabled={inqSubmitting}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-row-2">
+                <div className="form-group">
+                  <label htmlFor="inq-email">Email Address (Optional)</label>
+                  <input
+                    id="inq-email"
+                    type="email"
+                    value={inquiryForm.email}
+                    onChange={(e) => setInquiryForm((p) => ({ ...p, email: e.target.value }))}
+                    placeholder="you@example.com (optional)"
+                    disabled={inqSubmitting}
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="inq-waste-type">E-Waste Type</label>
+                  <input
+                    id="inq-waste-type"
+                    type="text"
+                    value={inquiryForm.waste_type}
+                    onChange={(e) => setInquiryForm((p) => ({ ...p, waste_type: e.target.value }))}
+                    placeholder="e.g., Laptops, Monitors, Batteries"
+                    disabled={inqSubmitting}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="inq-address">Address / Location</label>
+                <textarea
+                  id="inq-address"
+                  rows={2}
+                  value={inquiryForm.address}
+                  onChange={(e) => setInquiryForm((p) => ({ ...p, address: e.target.value }))}
+                  placeholder="Enter your pickup address or locality"
+                  disabled={inqSubmitting}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="inq-message">Message / Description</label>
+                <textarea
+                  id="inq-message"
+                  rows={3}
+                  value={inquiryForm.message}
+                  onChange={(e) => setInquiryForm((p) => ({ ...p, message: e.target.value }))}
+                  placeholder="Describe the items, approximate quantity, or preferred callback time..."
+                  disabled={inqSubmitting}
+                  required
+                />
+              </div>
+
+              <button type="submit" className="btn btn-full" disabled={inqSubmitting}>
+                {inqSubmitting ? 'Submitting Inquiry...' : 'Submit Inquiry'}
+              </button>
+            </form>
           </div>
         </section>
 
