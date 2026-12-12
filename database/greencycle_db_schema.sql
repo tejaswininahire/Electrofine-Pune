@@ -1,6 +1,6 @@
 -- phpMyAdmin SQL Dump
 -- version 5.2.1
--- https://www.phpmyadmin.net/
+-- https://www.phpmyadmin.net/cd 
 --
 -- Host: 127.0.0.1
 -- Generation Time: Dec 10, 2026 at 01:11 PM
