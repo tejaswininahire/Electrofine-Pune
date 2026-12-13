@@ -181,8 +181,9 @@ export function ContactPage() {
 
   return (
     <PublicLayout>
-      <div className="pub-container">
-        <section className="pub-section-head">
+      <div className="pub-container contact-page">
+        <section className="contact-hero-head">
+          <span className="contact-eyebrow">Contact &amp; Pickup Support</span>
           <h1>Schedule Your E-Waste Pickup</h1>
           <p>
             Fill out the form below to request a free pickup service. Our team will contact you
@@ -191,21 +192,30 @@ export function ContactPage() {
         </section>
 
         <section className="pub-contact-grid">
-          <div className="portal-card">
-            <h2 className="section-heading">Pickup Request Form</h2>
+          <div className="contact-card">
+            <h2 className="contact-card-title">Pickup Request Form</h2>
             {!isCustomer ? (
-              <div className="status-panel" style={{ marginTop: '12px' }}>
-                <p style={{ marginTop: 0 }}>
-                  Please sign in with an Individual or Business account to submit a pickup request
-                  and track your collection status.
-                </p>
-                <div className="action-row">
-                  <Link to="/login" className="btn btn-sm">
-                    Sign In
-                  </Link>
-                  <Link to="/register" className="btn btn-secondary btn-sm">
-                    Register
-                  </Link>
+              <div className="contact-auth-prompt">
+                <div className="contact-auth-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </div>
+                <div>
+                  <p className="contact-auth-title">Customer Account Required</p>
+                  <p className="contact-auth-desc">
+                    Please sign in with an Individual or Business account to submit a pickup
+                    request and track your collection status.
+                  </p>
+                  <div className="action-row">
+                    <Link to="/login" className="btn btn-sm">
+                      Sign In
+                    </Link>
+                    <Link to="/register" className="btn btn-secondary btn-sm">
+                      Register
+                    </Link>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -281,32 +291,59 @@ export function ContactPage() {
             )}
           </div>
 
-          <div className="portal-card">
-            <h2 className="section-heading">Our Collection Center</h2>
-            <p className="subtitle" style={{ marginBottom: '14px' }}>
+          <div className="contact-card">
+            <h2 className="contact-card-title">Our Collection Center</h2>
+            <p className="subtitle" style={{ marginBottom: '16px' }}>
               Visit our nearest collection center to drop off your e-waste directly. We accept all
               types of electronic waste.
             </p>
-            <iframe
-              title="PCMC E-waste Recycling & Hobby Center Location"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d967019.4349010258!2d72.73011142778121!3d18.77944176880901!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bc2b90049f6ed4f%3A0x8edadd1018485f31!2sPCMC%20E-waste%20recycling%20and%20plastic%20Recyling%20%26%20Hobby%20Center!5e0!3m2!1sen!2sin!4v1796921862833!5m2!1sen!2sin"
-              className="pub-contact-map"
-              style={{ border: 0 }}
-              allowFullScreen
-              loading="lazy"
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-            <div className="status-panel" style={{ marginTop: '14px', marginBottom: 0 }}>
-              <p style={{ margin: '0 0 6px', fontSize: '0.92rem' }}>
-                <strong>Address:</strong> At Vadgaon Budruk, Near Navale Bridge, Pune, Maharashtra
-                411041
-              </p>
-              <p style={{ margin: '0 0 6px', fontSize: '0.92rem' }}>
-                <strong>Phone:</strong> +91 75888 64013 / +91 77150 56819
-              </p>
-              <p style={{ margin: 0, fontSize: '0.92rem' }}>
-                <strong>Hours:</strong> Mon–Sat, 9:00 AM – 6:00 PM
-              </p>
+            <div className="contact-map-frame">
+              <iframe
+                title="PCMC E-waste Recycling & Hobby Center Location"
+                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d967019.4349010258!2d72.73011142778121!3d18.77944176880901!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bc2b90049f6ed4f%3A0x8edadd1018485f31!2sPCMC%20E-waste%20recycling%20and%20plastic%20Recyling%20%26%20Hobby%20Center!5e0!3m2!1sen!2sin!4v1796921862833!5m2!1sen!2sin"
+                className="pub-contact-map"
+                style={{ border: 0 }}
+                allowFullScreen
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            </div>
+            <div className="contact-info-list">
+              <div className="contact-info-item">
+                <span className="contact-info-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                </span>
+                <div>
+                  <strong>Address</strong>
+                  <p>At Vadgaon Budruk, Near Navale Bridge, Pune, Maharashtra 411041</p>
+                </div>
+              </div>
+              <div className="contact-info-item">
+                <span className="contact-info-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                </span>
+                <div>
+                  <strong>Phone</strong>
+                  <p>+91 75888 64013 / +91 77150 56819</p>
+                </div>
+              </div>
+              <div className="contact-info-item">
+                <span className="contact-info-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                </span>
+                <div>
+                  <strong>Hours</strong>
+                  <p>Mon–Sat, 9:00 AM – 6:00 PM</p>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -320,7 +357,7 @@ export function ContactPage() {
             </p>
           </div>
 
-          <div className="portal-card" style={{ maxWidth: '760px', margin: '0 auto' }}>
+          <div className="contact-card contact-inquiry-card">
             <form onSubmit={handleInquirySubmit} noValidate className="auth-form">
               {inqError && (
                 <div className="alert-error" role="alert">
@@ -444,15 +481,23 @@ export function ContactPage() {
             </p>
           </div>
 
-          <div className="portal-card" style={{ maxWidth: '680px', margin: '0 auto' }}>
+          <div className="contact-card contact-feedback-card">
             {!isCustomer ? (
-              <div className="status-panel" style={{ marginBottom: 0 }}>
-                <p style={{ marginTop: 0 }}>
-                  Sign in with your customer account to rate your experience and share feedback.
-                </p>
-                <Link to="/login" className="btn btn-sm">
-                  Sign In to Give Feedback
-                </Link>
+              <div className="contact-auth-prompt">
+                <div className="contact-auth-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </div>
+                <div>
+                  <p className="contact-auth-title">Share Your Experience</p>
+                  <p className="contact-auth-desc">
+                    Sign in with your customer account to rate your experience and share feedback.
+                  </p>
+                  <Link to="/login" className="btn btn-sm">
+                    Sign In to Give Feedback
+                  </Link>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleFeedbackSubmit} noValidate className="auth-form">
