@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CollectorLayout } from '../../components/layout/CollectorLayout';
 import { fetchCollectorDashboard } from '../../api/collector.api';
+import { formatRequestId } from '../../utils/formatters';
 
 function formatStatusLabel(status) {
   return String(status || 'assigned')
@@ -156,7 +157,7 @@ export function CollectorDashboardPage() {
                         .replace(/[^a-z_]/g, '');
                       return (
                         <tr key={item.request_id}>
-                          <td>#{item.request_id}</td>
+                          <td>{formatRequestId(item.request_id)}</td>
                           <td>{item.name}</td>
                           <td>{item.waste_type}</td>
                           <td>{Number(item.quantity).toFixed(2)} kg</td>

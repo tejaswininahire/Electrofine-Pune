@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ManagerLayout } from '../../components/layout/ManagerLayout';
 import { fetchManagerDashboard } from '../../api/manager.api';
+import { formatRequestId } from '../../utils/formatters';
 
 const PERIOD_OPTIONS = [
   { key: 'day', label: 'Last 30 Days' },
@@ -466,7 +467,7 @@ export function ManagerDashboardPage({
                           .replace(/[^a-z_]/g, '');
                         return (
                           <tr key={reqItem.request_id}>
-                            <td>#{reqItem.request_id}</td>
+                            <td>{formatRequestId(reqItem.request_id)}</td>
                             <td>{reqItem.name}</td>
                             <td>{reqItem.waste_type}</td>
                             <td>{Number(reqItem.quantity).toFixed(2)} kg</td>

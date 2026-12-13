@@ -8,6 +8,7 @@ import {
 } from '../../api/manager.api';
 import { fetchCsrfToken } from '../../api/auth.api';
 import { getCsrfToken } from '../../api/client';
+import { formatRequestId } from '../../utils/formatters';
 
 const PER_PAGE = 10;
 
@@ -242,7 +243,7 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
       headers.map(csvSafeCell).join(','),
       ...requests.map((r) =>
         [
-          r.request_id,
+          formatRequestId(r.request_id),
           r.name,
           r.email,
           r.phone,
@@ -483,7 +484,7 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
                       .replace(/[^a-z_]/g, '');
                     return (
                       <tr key={item.request_id}>
-                        <td>#{item.request_id}</td>
+                        <td>{formatRequestId(item.request_id)}</td>
                         <td>{item.name}</td>
                         <td>{item.waste_type}</td>
                         <td>{Number(item.quantity).toFixed(2)} kg</td>
@@ -563,7 +564,7 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
             <div className="modal-header">
               <div>
                 <h2 id="manager-request-title">
-                  Manage Request #{selectedRequest.request_id}
+                  Manage {formatRequestId(selectedRequest.request_id)}
                 </h2>
                 <span
                   className={`status-pill status-${currentModalStatus.replace(/[^a-z_]/g, '')}`}

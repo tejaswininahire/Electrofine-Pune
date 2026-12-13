@@ -9,6 +9,7 @@ import {
 } from '../../api/collector.api';
 import { fetchCsrfToken } from '../../api/auth.api';
 import { getCsrfToken } from '../../api/client';
+import { formatRequestId } from '../../utils/formatters';
 
 const STATUS_FILTERS = [
   { key: 'all', label: 'All', countKey: 'all' },
@@ -174,7 +175,7 @@ export function CollectorPickupsPage() {
       if (res.ok && res.data?.status === 'success') {
         setActionSuccess(
           res.data.message ||
-            `Pickup #${pickup.request_id} updated to ${formatStatus(targetStatus)}.`
+            `${formatRequestId(pickup.request_id)} updated to ${formatStatus(targetStatus)}.`
         );
         if (selectedPickup?.request_id === pickup.request_id && res.data.pickup) {
           setSelectedPickup(res.data.pickup);
@@ -312,7 +313,7 @@ export function CollectorPickupsPage() {
                   const nextAction = NEXT_ACTION_BY_STATUS[statusKey];
                   return (
                     <tr key={item.request_id}>
-                      <td>#{item.request_id}</td>
+                      <td>{formatRequestId(item.request_id)}</td>
                       <td>{item.name}</td>
                       <td>{item.phone || '—'}</td>
                       <td>{item.waste_type}</td>
@@ -388,7 +389,7 @@ export function CollectorPickupsPage() {
             <div className="modal-header">
               <div>
                 <h2 id="collector-pickup-title">
-                  Pickup #{selectedPickup.request_id}
+                  {formatRequestId(selectedPickup.request_id)}
                 </h2>
                 <span
                   className={`status-pill status-${String(
@@ -577,7 +578,7 @@ export function CollectorPickupsPage() {
                   <div className="qr-preview-box">
                     <img
                       src={qrState.dataUrl}
-                      alt={`QR code for pickup #${selectedPickup.request_id}`}
+                      alt={`QR code for ${formatRequestId(selectedPickup.request_id)}`}
                       width={220}
                       height={220}
                     />

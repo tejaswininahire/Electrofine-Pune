@@ -965,7 +965,6 @@ export function ServicesPage() {
           <div className="svc-container">
             <div className="svc-hero-grid">
               <div>
-                <span className="svc-kicker">Plastic &amp; E-Waste Recycling Management</span>
                 <h1 id="svc-hero-heading" className="svc-hero-title">
                   Our Services,{' '}
                   <span className="svc-hero-title-accent">Building a Greener Tomorrow.</span>
@@ -1000,7 +999,6 @@ export function ServicesPage() {
                 <div className="svc-hero-img-frame">
                   <img src="/assets/sdg.png" alt="UN Sustainable Development Goals" />
                 </div>
-                
               </div>
             </div>
           </div>
@@ -1015,7 +1013,6 @@ export function ServicesPage() {
         >
           <div className="svc-container">
             <div className="svc-section-head">
-              <span className="svc-kicker">Service Directory</span>
               <h2 id="servicesHeading" className="svc-section-title">
                 What We Offer
               </h2>
@@ -1587,7 +1584,6 @@ export function ServicesPage() {
         >
           <div className="svc-container">
             <div className="svc-section-head center">
-              <span className="svc-kicker">Simple 4-Step Workflow</span>
               <h2 id="how-it-works-heading" className="svc-section-title">
                 How Our Services Work
               </h2>
@@ -1788,7 +1784,6 @@ export function ServicesPage() {
         >
           <div className="svc-container">
             <div className="svc-section-head center">
-              <span className="svc-kicker">Common Questions</span>
               <h2 id={faqHeadingId} className="svc-section-title">
                 Frequently Asked Questions
               </h2>

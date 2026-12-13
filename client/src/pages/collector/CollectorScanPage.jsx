@@ -8,6 +8,7 @@ import {
 } from '../../api/collector.api';
 import { fetchCsrfToken } from '../../api/auth.api';
 import { getCsrfToken } from '../../api/client';
+import { formatRequestId } from '../../utils/formatters';
 
 const NEXT_ACTION_BY_STATUS = {
   assigned: { target: 'in_transit', label: 'Mark In Transit' },
@@ -194,7 +195,7 @@ export function CollectorScanPage() {
         }));
         setStatusMessage(
           res.data.message ||
-            `Pickup #${verifiedPickup.request_id} updated to ${formatStatusLabel(targetStatus)}.`
+            `${formatRequestId(verifiedPickup.request_id)} updated to ${formatStatusLabel(targetStatus)}.`
         );
       } else {
         setVerifyError(res.data?.message || 'Unable to update pickup status.');
@@ -314,7 +315,7 @@ export function CollectorScanPage() {
             <div>
               <div className="modal-header">
                 <div>
-                  <h3>Pickup #{verifiedPickup.request_id}</h3>
+                  <h3>{formatRequestId(verifiedPickup.request_id)}</h3>
                   <span
                     className={`status-pill status-${String(
                       verifiedPickup.status || 'assigned'
