@@ -104,7 +104,8 @@ export function ManagerDashboardPage({
     breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
   };
 
-  const maxTimeValue = Math.max(1, ...(timeSeries.values || [0]));
+  const rawTimeValues = (timeSeries.values || []).map((v) => Number(v || 0));
+  const rawMaxTime = rawTimeValues.length > 0 ? Math.max(...rawTimeValues, 0) : 0;
   const maxMaterialValue = Math.max(1, ...(materials.values || [0]));
 
   return (
@@ -214,93 +215,120 @@ export function ManagerDashboardPage({
               ) : (
                 (() => {
                   const width = 540;
-                  const height = 190;
-                  const padL = 32;
+                  const height = 205;
+                  const padL = 36;
                   const padR = 14;
                   const padT = 14;
-                  const padB = 30;
+                  const padB = 32;
                   const plotW = width - padL - padR;
                   const plotH = height - padT - padB;
                   const count = timeSeries.labels.length;
-                  const points = timeSeries.labels.map((label, idx) => {
-                    const val = Number(timeSeries.values[idx] || 0);
-                    const x = count === 1 ? padL + plotW / 2 : padL + (idx / (count - 1)) * plotW;
-                    const y = padT + plotH - (val / maxTimeValue) * plotH;
-                    return { x, y, val, label };
-                  });
-                  const polyPoints = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-                  const areaPath =
-                    points.length > 0
-                      ? `M ${points[0].x.toFixed(1)},${padT + plotH} L ${points
-                          .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-                          .join(' L ')} L ${points[points.length - 1].x.toFixed(1)},${padT + plotH} Z`
-                      : '';
+
+                  let yMax = 4;
+                  let yTicks = [0, 1, 2, 3, 4];
+                  if (rawMaxTime > 0 && rawMaxTime <= 4) {
+                    yMax = rawMaxTime;
+                    yTicks = Array.from({ length: rawMaxTime + 1 }, (_, i) => i);
+                  } else if (rawMaxTime > 4) {
+                    const step = Math.ceil(rawMaxTime / 4);
+                    yMax = step * 4;
+                    yTicks = [0, step, step * 2, step * 3, yMax];
+                  }
+
+                  const slotW = plotW / count;
+                  const barW = Math.min(28, Math.max(6, slotW * 0.62));
+
                   return (
-                    <div className="timeseries-chart" aria-label="Pickup trend chart">
-                      <svg
-                        viewBox={`0 0 ${width} ${height}`}
-                        className="svg-line-chart"
-                        role="img"
-                        aria-label="Pickup volume trend line chart"
-                      >
-                        {[0, 0.5, 1].map((t) => {
-                          const gy = padT + plotH - t * plotH;
-                          const tickVal = Math.round(t * maxTimeValue);
-                          return (
-                            <g key={t}>
-                              <line
-                                x1={padL}
-                                y1={gy}
-                                x2={width - padR}
-                                y2={gy}
-                                stroke="#e2e8f0"
-                                strokeWidth="1"
-                              />
-                              <text
-                                x={padL - 6}
-                                y={gy + 4}
-                                textAnchor="end"
-                                fontSize="10"
-                                fill="#64748b"
-                              >
-                                {tickVal}
-                              </text>
-                            </g>
-                          );
-                        })}
-                        {areaPath && (
-                          <path d={areaPath} fill="rgba(44, 122, 89, 0.14)" />
-                        )}
-                        {points.length > 1 && (
-                          <polyline
-                            fill="none"
-                            stroke="#2c7a59"
-                            strokeWidth="2.5"
-                            strokeLinejoin="round"
-                            strokeLinecap="round"
-                            points={polyPoints}
-                          />
-                        )}
-                        {points.map((p, idx) => (
-                          <g key={`${p.label}-${idx}`}>
-                            <circle cx={p.x} cy={p.y} r="3.5" fill="#1e5a42">
-                              <title>{`${p.label}: ${p.val} pickups`}</title>
-                            </circle>
-                            {(count <= 12 || idx % 5 === 0) && (
-                              <text
-                                x={p.x}
-                                y={height - 8}
-                                textAnchor="middle"
-                                fontSize="9.5"
-                                fill="#64748b"
-                              >
-                                {p.label}
-                              </text>
-                            )}
-                          </g>
-                        ))}
-                      </svg>
-                    </div>
+                    <>
+                      <div className="timeseries-chart" aria-label="Pickup volume trend bar chart">
+                        <svg
+                          viewBox={`0 0 ${width} ${height}`}
+                          className="svg-bar-chart"
+                          role="img"
+                          aria-label="Pickup volume trend vertical bar chart"
+                        >
+                          {yTicks.map((tickVal) => {
+                            const gy = padT + plotH - (tickVal / yMax) * plotH;
+                            const isBaseline = tickVal === 0;
+                            return (
+                              <g key={tickVal}>
+                                <line
+                                  x1={padL}
+                                  y1={gy}
+                                  x2={width - padR}
+                                  y2={gy}
+                                  stroke={isBaseline ? '#cbd5e1' : '#e2e8f0'}
+                                  strokeWidth="1"
+                                  strokeDasharray={isBaseline ? undefined : '3 3'}
+                                />
+                                <text
+                                  x={padL - 8}
+                                  y={gy + 3.5}
+                                  textAnchor="end"
+                                  fontSize="10"
+                                  fill="#64748b"
+                                >
+                                  {tickVal}
+                                </text>
+                              </g>
+                            );
+                          })}
+                          {timeSeries.labels.map((label, idx) => {
+                            const val = rawTimeValues[idx] || 0;
+                            const centerX = padL + slotW * idx + slotW / 2;
+                            const barX = centerX - barW / 2;
+                            const barH = val > 0 ? Math.max(3, (val / yMax) * plotH) : 0;
+                            const barY = padT + plotH - barH;
+                            const showLabel =
+                              count <= 12 ||
+                              idx === count - 1 ||
+                              (idx % 5 === 0 && count - 1 - idx >= 3);
+
+                            return (
+                              <g key={`${label}-${idx}`}>
+                                <rect
+                                  x={barX}
+                                  y={padT}
+                                  width={barW}
+                                  height={plotH}
+                                  fill="transparent"
+                                >
+                                  <title>{`${label}: ${val} ${val === 1 ? 'pickup' : 'pickups'}`}</title>
+                                </rect>
+                                {val > 0 && (
+                                  <rect
+                                    className="svg-bar-rect"
+                                    x={barX}
+                                    y={barY}
+                                    width={barW}
+                                    height={barH}
+                                    rx="3"
+                                  >
+                                    <title>{`${label}: ${val} ${val === 1 ? 'pickup' : 'pickups'}`}</title>
+                                  </rect>
+                                )}
+                                {showLabel && (
+                                  <text
+                                    x={centerX}
+                                    y={height - 10}
+                                    textAnchor="middle"
+                                    fontSize="9.5"
+                                    fill="#64748b"
+                                  >
+                                    {label}
+                                  </text>
+                                )}
+                              </g>
+                            );
+                          })}
+                        </svg>
+                      </div>
+                      {rawMaxTime === 0 && (
+                        <p className="chart-zero-note">
+                          No pickup requests recorded in this period.
+                        </p>
+                      )}
+                    </>
                   );
                 })()
               )}

@@ -3145,11 +3145,27 @@ body {
   padding: 28px;
 }
 
-.svg-line-chart {
+.svg-bar-chart {
   width: 100%;
   min-width: 320px;
   height: auto;
   display: block;
+}
+
+.svg-bar-rect {
+  fill: var(--primary);
+  transition: fill 0.15s ease;
+}
+
+.svg-bar-rect:hover {
+  fill: var(--primary-dark);
+}
+
+.chart-zero-note {
+  margin: 8px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .svg-doughnut-layout {
