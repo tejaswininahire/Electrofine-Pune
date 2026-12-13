@@ -150,6 +150,9 @@ export function PublicLayout({ children }) {
             <NavLink to="/services" className={navClass} onClick={() => setMenuOpen(false)}>
               Services
             </NavLink>
+            <NavLink to="/gallery" className={navClass} onClick={() => setMenuOpen(false)}>
+              Gallery
+            </NavLink>
             <NavLink to="/contact" className={navClass} onClick={() => setMenuOpen(false)}>
               Contact
             </NavLink>

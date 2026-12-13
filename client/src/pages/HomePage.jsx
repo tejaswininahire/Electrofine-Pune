@@ -95,8 +95,7 @@ export function HomePage() {
               Transform Electronic Waste Into Environmental Impact
             </h1>
             <p className="pub-hero-desc">
-              Professional e-waste collection, responsible recycling, and compliant chain-of-custody
-              services for a cleaner, greener future.
+              We turn electronic waste into environmental opportunities through smart collection, responsible recycling, and sustainable resource recovery—helping businesses and communities reduce their environmental footprint, protect natural resources, and drive the transition towards a cleaner, greener, and more sustainable tomorrow.
             </p>
             <div className="pub-hero-actions">
               <Link to={pickupHref} className="btn">
