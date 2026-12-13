@@ -1000,12 +1000,7 @@ export function ServicesPage() {
                 <div className="svc-hero-img-frame">
                   <img src="/assets/sdg.png" alt="UN Sustainable Development Goals" />
                 </div>
-                <div className="svc-sdg-pills" aria-label="Supported Sustainable Development Goals">
-                  <span className="svc-sdg-pill">SDG 3 · Health</span>
-                  <span className="svc-sdg-pill">SDG 11 · Cities</span>
-                  <span className="svc-sdg-pill">SDG 12 · Consumption</span>
-                  <span className="svc-sdg-pill">SDG 13 · Climate</span>
-                </div>
+                
               </div>
             </div>
           </div>
@@ -1875,47 +1870,7 @@ export function ServicesPage() {
           </section>
         </div>
 
-        {/* 14. ELECTROFINE BRANDING & SOCIAL MEDIA SECTION */}
-        <div className="svc-container">
-          <section
-            ref={brandRef}
-            className={`svc-brand-section svc-reveal ${brandVisible ? 'is-visible' : ''}`}
-            aria-labelledby="connect-electrofine-heading"
-          >
-            <div className="svc-brand-inner">
-              <div className="svc-brand-logo-wrap">
-                <img
-                  src="/assets/lg.png"
-                  alt="Electrofine Recycling Logo"
-                  className="svc-brand-logo"
-                />
-              </div>
-              <h2 id="connect-electrofine-heading" className="svc-brand-heading">
-                Connect With Electrofine
-              </h2>
-              <p className="svc-brand-copy svc-justify">
-                Stay connected with us and be part of our journey towards responsible recycling and
-                a sustainable future.
-              </p>
-              <div className="svc-social-list" role="list" aria-label="Official Electrofine social media profiles">
-                {SOCIAL_CHANNELS.map((channel) => (
-                  <a
-                    key={channel.id}
-                    role="listitem"
-                    href={channel.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={channel.ariaLabel}
-                    title={channel.name}
-                    className={channel.className}
-                  >
-                    <SocialBrandIcon id={channel.id} />
-                  </a>
-                ))}
-              </div>
-            </div>
-          </section>
-        </div>
+    
 
         {/* Page-Local Service Detail Modal */}
         {selectedService && (
