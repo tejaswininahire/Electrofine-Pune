@@ -318,7 +318,7 @@ export function ContactPage() {
                 </span>
                 <div>
                   <strong>Address</strong>
-                  <p>At Vadgaon Budruk, Near Navale Bridge, Pune, Maharashtra 411041</p>
+                  <p>JRRH+583, Khande Wasti, Pimpri Chinchwad New Twp Development Authority, Gavalinagar, Bhosari, Pimpri-Chinchwad, Maharashtra 411026</p>
                 </div>
               </div>
               <div className="contact-info-item">

@@ -18,10 +18,12 @@ const GALLERY_SECTIONS = [
   {
     id: 'industrial-visits-awareness',
     title: 'Industrial Visits & Awareness Programs',
+    subtitle: 'Inspiring Awareness, Building Knowledge, and Promoting Responsible E-Waste Management.',
   },
   {
     id: 'workshops-seminars',
     title: 'Workshops, Seminars and Collection Drives',
+    subtitle: 'Turning Knowledge into Action for a Cleaner and More Sustainable Tomorrow.',
   },
 ];
 
