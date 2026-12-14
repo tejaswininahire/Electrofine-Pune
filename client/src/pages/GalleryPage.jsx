@@ -1,115 +1,70 @@
 import { useEffect, useMemo, useState } from 'react';
+import galleryManifest from 'virtual:gallery-manifest';
 import { PublicLayout } from '../components/layout/PublicLayout';
 
 /**
- * All gallery photographs use PNG files inside:
- *   client/public/assets/gallery/five-years-of-excellence/
- *   client/public/assets/gallery/awareness-programs/
- *   client/public/assets/gallery/industrial-visits/
- *   client/public/assets/gallery/workshops-seminars/
- * Drop photo-1.png, photo-2.png, etc. into any matching folder to display them automatically.
+ * Photographs are discovered automatically from client/public/gallery/:
+ *   - client/public/gallery/five-years-of-excellence/
+ *   - client/public/gallery/industrial-visits-awareness/
+ *   - client/public/gallery/workshops-seminars/
+ * Supported format: .webp
  */
-function buildFolderSlots(prefix, folder, altPrefix, count) {
-  return Array.from({ length: count }, (_, idx) => {
-    const num = idx + 1;
-    return {
-      id: `${prefix}-slot-${num}`,
-      src: `/assets/gallery/${folder}/photo-${num}.png`,
-      alt: `${altPrefix} photograph ${num}`,
-    };
-  });
-}
-
-const GALLERY_ACTIVITIES = [
+const GALLERY_SECTIONS = [
   {
     id: 'five-years-of-excellence',
     title: "Electrofine's Excellence in Every Spark.",
     subtitle: 'Celebrating 5 Years of Leading the Charge.',
-    items: [
-      {
-        id: 'fy-about-1',
-        src: '/assets/about/about-1.png',
-        alt: 'Electrofine five-year journey awareness and community green pledge',
-      },
-      {
-        id: 'fy-about-2',
-        src: '/assets/about/about-2.png',
-        alt: 'Visitors and team milestone at the Electrofine recycling training center',
-      },
-      {
-        id: 'fy-about-3',
-        src: '/assets/about/about-3.png',
-        alt: 'Electrofine operations team and collection fleet milestone',
-      },
-      {
-        id: 'fy-ap-1',
-        src: '/assets/gallery/awareness-programs/photo-1.png',
-        alt: 'Electrofine awareness rally and volunteer team milestone',
-      },
-      {
-        id: 'fy-ws-5',
-        src: '/assets/gallery/workshops-seminars/photo-5.png',
-        alt: 'Electrofine workshop and team celebration milestone',
-      },
-      ...buildFolderSlots(
-        'fy',
-        'five-years-of-excellence',
-        'Electrofine five-year celebration milestone',
-        24
-      ),
-    ],
   },
   {
-    id: 'awareness-programs',
-    title: 'Awareness Programs',
-    items: [
-      {
-        id: 'ap-1',
-        src: '/assets/about/about-1.png',
-        alt: 'Electrofine awareness initiative and community green pledge',
-      },
-      ...buildFolderSlots('ap', 'awareness-programs', 'Awareness Programs activity', 12),
-    ],
-  },
-  {
-    id: 'industrial-visits',
-    title: 'Industrial Visits',
-    items: [
-      {
-        id: 'iv-1',
-        src: '/assets/about/about-2.png',
-        alt: 'Visitors at the Electrofine E-Waste and Plastic Recycling Training Center',
-      },
-      {
-        id: 'iv-2',
-        src: '/assets/about/about-3.png',
-        alt: 'Electrofine recycling operations and collection vehicle team',
-      },
-      ...buildFolderSlots('iv', 'industrial-visits', 'Industrial Visits activity', 12),
-    ],
+    id: 'industrial-visits-awareness',
+    title: 'Industrial Visits & Awareness Programs',
   },
   {
     id: 'workshops-seminars',
     title: 'Workshops, Seminars and Collection Drives',
-    items: [
-      ...buildFolderSlots(
-        'ws',
-        'workshops-seminars',
-        'Workshops, Seminars and Collection Drives activity',
-        12
-      ),
-    ],
   },
 ];
 
+function buildActivities(manifest) {
+  return GALLERY_SECTIONS.map((section) => {
+    const urls = Array.isArray(manifest?.[section.id]) ? manifest[section.id] : [];
+    return {
+      ...section,
+      items: urls.map((src, idx) => ({
+        id: `${section.id}-${idx + 1}`,
+        src,
+        alt: `${section.title} photograph ${idx + 1}`,
+      })),
+    };
+  });
+}
+
 export function GalleryPage() {
+  const [manifest, setManifest] = useState(galleryManifest);
   const [selected, setSelected] = useState(null);
   const [missingSrcs, setMissingSrcs] = useState(() => new Set());
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/gallery-manifest.json', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data && typeof data === 'object') {
+          setManifest(data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const activities = useMemo(() => buildActivities(manifest), [manifest]);
+
   const activeSection = useMemo(() => {
     if (!selected) return null;
-    return GALLERY_ACTIVITIES.find((section) => section.id === selected.sectionId) || null;
-  }, [selected]);
+    return activities.find((section) => section.id === selected.sectionId) || null;
+  }, [activities, selected]);
 
   const activeSectionItems = useMemo(() => {
     if (!activeSection) return [];
@@ -165,7 +120,7 @@ export function GalleryPage() {
         </section>
 
         <div className="gallery-sections">
-          {GALLERY_ACTIVITIES.map((activity) => {
+          {activities.map((activity) => {
             const visibleItems = activity.items.filter((item) => !missingSrcs.has(item.src));
 
             return (
