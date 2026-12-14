@@ -249,37 +249,6 @@ const DEVICE_CATEGORIES = [
 
 const DEVICE_CONDITIONS = ['Working', 'Damaged', 'Not Working'];
 
-const SOCIAL_CHANNELS = [
-  {
-    id: 'facebook',
-    name: 'Facebook',
-    ariaLabel: 'Visit Electrofine on Facebook',
-    href: 'https://facebook.com/Electrofine.Recycling',
-    className: 'svc-social-circle svc-social-facebook',
-  },
-  {
-    id: 'instagram',
-    name: 'Instagram',
-    ariaLabel: 'Visit Electrofine on Instagram',
-    href: 'https://www.instagram.com/electrofine.recycling',
-    className: 'svc-social-circle svc-social-instagram',
-  },
-  {
-    id: 'x',
-    name: 'X (Twitter)',
-    ariaLabel: 'Visit Electrofine on X (Twitter)',
-    href: 'https://x.com/E_Recycling_',
-    className: 'svc-social-circle svc-social-x',
-  },
-  {
-    id: 'youtube',
-    name: 'YouTube',
-    ariaLabel: 'Visit Electrofine on YouTube',
-    href: 'https://www.youtube.com/@electrofinerecycling',
-    className: 'svc-social-circle svc-social-youtube',
-  },
-];
-
 const FAQ_ITEMS = [
   {
     id: 'faq-types',
@@ -537,48 +506,6 @@ function ServiceIcon({ name, size = 22 }) {
   }
 }
 
-function SocialBrandIcon({ id }) {
-  switch (id) {
-    case 'facebook':
-      return (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z" />
-        </svg>
-      );
-    case 'instagram':
-      return (
-        <svg
-          width="21"
-          height="21"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-        </svg>
-      );
-    case 'x':
-      return (
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-        </svg>
-      );
-    case 'youtube':
-    default:
-      return (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M23.498 6.186a2.999 2.999 0 0 0-2.112-2.122C19.524 3.5 12 3.5 12 3.5s-7.524 0-9.386.564A2.999 2.999 0 0 0 .502 6.186C0 8.06 0 12 0 12s0 3.94.502 5.814a2.999 2.999 0 0 0 2.112 2.122C4.476 20.5 12 20.5 12 20.5s7.524 0 9.386-.564a2.999 2.999 0 0 0 2.112-2.122C24 15.94 24 12 24 12s0-3.94-.502-5.814ZM9.75 15.568V8.432L15.818 12 9.75 15.568Z" />
-        </svg>
-      );
-  }
-}
-
 function useInView(threshold = 0.12) {
   const ref = useRef(null);
   const [isVisible, setIsVisible] = useState(() => {
@@ -687,7 +614,6 @@ export function ServicesPage() {
   const [knowledgeRef, knowledgeVisible] = useInView();
   const [faqRef, faqVisible] = useInView();
   const [ctaRef, ctaVisible] = useInView();
-  const [brandRef, brandVisible] = useInView();
 
   const faqHeadingId = useId();
 
@@ -965,6 +891,7 @@ export function ServicesPage() {
           <div className="svc-container">
             <div className="svc-hero-grid">
               <div>
+                <span className="svc-kicker">Plastic &amp; E-Waste Recycling Management</span>
                 <h1 id="svc-hero-heading" className="svc-hero-title">
                   Our Services,{' '}
                   <span className="svc-hero-title-accent">Building a Greener Tomorrow.</span>
@@ -1013,6 +940,7 @@ export function ServicesPage() {
         >
           <div className="svc-container">
             <div className="svc-section-head">
+              <span className="svc-kicker">Service Directory</span>
               <h2 id="servicesHeading" className="svc-section-title">
                 What We Offer
               </h2>
@@ -1584,6 +1512,7 @@ export function ServicesPage() {
         >
           <div className="svc-container">
             <div className="svc-section-head center">
+              <span className="svc-kicker">Simple 4-Step Workflow</span>
               <h2 id="how-it-works-heading" className="svc-section-title">
                 How Our Services Work
               </h2>
@@ -1784,6 +1713,7 @@ export function ServicesPage() {
         >
           <div className="svc-container">
             <div className="svc-section-head center">
+              <span className="svc-kicker">Common Questions</span>
               <h2 id={faqHeadingId} className="svc-section-title">
                 Frequently Asked Questions
               </h2>
@@ -1864,8 +1794,6 @@ export function ServicesPage() {
             </div>
           </section>
         </div>
-
-    
 
         {/* Page-Local Service Detail Modal */}
         {selectedService && (
