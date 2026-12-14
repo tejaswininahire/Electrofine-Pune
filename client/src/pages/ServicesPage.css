@@ -384,23 +384,6 @@
   display: block;
 }
 
-.svc-sdg-pills {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-
-.svc-sdg-pill {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--svc-forest);
-  background: var(--svc-mint-tint);
-  border: 1px solid var(--svc-border);
-  padding: 4px 10px;
-  border-radius: 999px;
-}
-
 /* ==========================================================================
    4. Service Search & Category Filter
    ========================================================================== */
@@ -1869,134 +1852,6 @@
 }
 
 /* ==========================================================================
-   14. Electrofine Branding & Social Media Section (Services Page Local)
-   ========================================================================== */
-.svc-brand-section {
-  position: relative;
-  overflow: hidden;
-  margin-top: 44px;
-  padding: 46px 28px;
-  border-radius: 24px;
-  background:
-    radial-gradient(circle at 18% 18%, rgba(132, 204, 22, 0.11) 0%, transparent 44%),
-    radial-gradient(circle at 82% 82%, rgba(44, 122, 89, 0.12) 0%, transparent 46%),
-    linear-gradient(180deg, #ffffff 0%, #f1faf4 100%);
-  border: 1.5px solid var(--svc-border);
-  box-shadow: var(--svc-shadow-md);
-  text-align: center;
-}
-
-.svc-brand-inner {
-  position: relative;
-  z-index: 1;
-  max-width: 600px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.svc-brand-logo-wrap {
-  padding: 12px 22px;
-  border-radius: 18px;
-  background: #ffffff;
-  border: 1px solid var(--svc-border);
-  box-shadow: var(--svc-shadow-sm);
-  margin-bottom: 20px;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.svc-brand-logo-wrap:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--svc-shadow-md);
-}
-
-.svc-brand-logo {
-  height: 58px;
-  width: auto;
-  display: block;
-}
-
-.svc-brand-heading {
-  margin: 0 0 10px;
-  font-size: clamp(1.45rem, 2.6vw, 1.9rem);
-  color: var(--svc-forest-deep);
-}
-
-.svc-brand-copy {
-  margin: 0 0 26px;
-  font-size: 0.98rem;
-  line-height: 1.68;
-  color: var(--svc-muted);
-  text-align-last: center;
-}
-
-.svc-social-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-}
-
-.svc-social-circle {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
-  transition:
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.25s ease,
-    filter 0.25s ease;
-}
-
-.svc-social-circle:hover {
-  transform: translateY(-4px) scale(1.09);
-}
-
-.svc-social-circle:focus-visible {
-  outline: 3px solid rgba(44, 122, 89, 0.45);
-  outline-offset: 3px;
-}
-
-.svc-social-facebook {
-  background: #1877f2;
-}
-
-.svc-social-facebook:hover {
-  box-shadow: 0 12px 24px rgba(24, 119, 242, 0.38);
-}
-
-.svc-social-instagram {
-  background: linear-gradient(135deg, #f58529 0%, #dd2a7b 52%, #8134af 100%);
-}
-
-.svc-social-instagram:hover {
-  box-shadow: 0 12px 24px rgba(221, 42, 123, 0.38);
-}
-
-.svc-social-x {
-  background: #0f1419;
-}
-
-.svc-social-x:hover {
-  box-shadow: 0 12px 24px rgba(15, 20, 25, 0.36);
-}
-
-.svc-social-youtube {
-  background: #ff0000;
-}
-
-.svc-social-youtube:hover {
-  box-shadow: 0 12px 24px rgba(255, 0, 0, 0.36);
-}
-
-/* ==========================================================================
    Responsive Breakpoints (1024px, 768px, 480px, 320px)
    ========================================================================== */
 @media (max-width: 1024px) {
@@ -2070,8 +1925,7 @@
     padding: 42px 0;
   }
 
-  .svc-final-cta,
-  .svc-brand-section {
+  .svc-final-cta {
     padding: 36px 22px;
   }
 }
@@ -2099,19 +1953,6 @@
   .svc-solution-panel,
   .svc-card {
     padding: 18px;
-  }
-
-  .svc-brand-logo {
-    height: 46px;
-  }
-
-  .svc-social-list {
-    gap: 12px;
-  }
-
-  .svc-social-circle {
-    width: 46px;
-    height: 46px;
   }
 
   /* Keep justified alignment crisp on small viewports with hyphenation */
