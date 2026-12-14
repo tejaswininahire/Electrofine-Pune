@@ -8,6 +8,8 @@ const {
   patchRequest,
   resendEmail,
   listFeedback,
+  listInquiries,
+  patchInquiry,
 } = require('../controllers/manager.controller');
 
 const router = express.Router();
@@ -20,5 +22,7 @@ router.get('/requests', listRequests);
 router.patch('/requests/:id', patchRequest);
 router.post('/requests/:id/resend-email', resendEmail);
 router.get('/feedback', listFeedback);
+router.get('/inquiries', listInquiries);
+router.patch('/inquiries/:id', patchInquiry);
 
 module.exports = router;

@@ -173,7 +173,7 @@ export function ManagerDashboardPage({
               </strong>
             </article>
             <article className="stat-card">
-              <span className="stat-label">Estimated CO2 Saved</span>
+              <span className="stat-label">Estimated CO₂ Saved</span>
               <strong className="stat-value">
                 {Number(metrics?.co2_saved ?? 0).toFixed(2)} kg
               </strong>

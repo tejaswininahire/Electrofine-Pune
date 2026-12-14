@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CustomerLayout } from '../../components/layout/CustomerLayout';
+import { useAuth } from '../../hooks/useAuth';
 import {
   fetchNotifications,
   markAllNotificationsRead,
@@ -33,6 +35,12 @@ function broadcastUnreadCount(count) {
 
 export function NotificationsPage({ LayoutComponent = CustomerLayout }) {
   const Layout = LayoutComponent;
+  const { user } = useAuth();
+  const userRole = String(user?.user_type || '').toLowerCase();
+  const inquiryBasePath =
+    userRole === 'manager' || userRole === 'admin' || userRole === 'superadmin'
+      ? `/${userRole}/inquiries`
+      : null;
   const [page, setPage] = useState(1);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -266,8 +274,16 @@ export function NotificationsPage({ LayoutComponent = CustomerLayout }) {
                       </span>
                     </div>
 
-                    {!isRead && (
-                      <div className="notification-actions">
+                    <div className="notification-actions">
+                      {inquiryBasePath && item.related_type === 'public_inquiry' && (
+                        <Link
+                          to={`${inquiryBasePath}${item.related_id ? `?inquiryId=${item.related_id}` : ''}`}
+                          className="btn btn-sm"
+                        >
+                          View Inquiry
+                        </Link>
+                      )}
+                      {!isRead && (
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
@@ -278,8 +294,8 @@ export function NotificationsPage({ LayoutComponent = CustomerLayout }) {
                             ? 'Updating...'
                             : 'Mark as Read'}
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </li>
                 );
               })}

@@ -1,5 +1,6 @@
 const {
   ALLOWED_STATUSES,
+  ALLOWED_INQUIRY_STATUSES,
   SORT_MAP,
   getManagerDashboard,
   listActiveCollectors,
@@ -7,6 +8,8 @@ const {
   updateManagerRequest,
   resendManagerScheduleEmail,
   getFeedbackSummary,
+  listManagerInquiries,
+  updateManagerInquiryStatus,
 } = require('../services/manager.service');
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -284,6 +287,95 @@ async function listFeedback(req, res, next) {
   }
 }
 
+async function listInquiries(req, res, next) {
+  try {
+    const pageRaw = req.query?.page;
+    const perPageRaw = req.query?.per_page;
+    const inquiryIdRaw = req.query?.inquiry_id;
+
+    const page = pageRaw !== undefined ? Number(pageRaw) : 1;
+    const perPage = perPageRaw !== undefined ? Number(perPageRaw) : 20;
+
+    if (!Number.isInteger(page) || page < 1) {
+      return res.status(400).json({ status: 'error', message: 'Invalid page parameter.' });
+    }
+    if (!Number.isInteger(perPage) || perPage < 5 || perPage > 100) {
+      return res.status(400).json({ status: 'error', message: 'Invalid per_page parameter (5-100).' });
+    }
+
+    let inquiryId = null;
+    if (inquiryIdRaw !== undefined && inquiryIdRaw !== '') {
+      inquiryId = Number(inquiryIdRaw);
+      if (!Number.isInteger(inquiryId) || inquiryId <= 0) {
+        return res.status(400).json({ status: 'error', message: 'Invalid inquiry_id parameter.' });
+      }
+    }
+
+    const status = typeof req.query?.status === 'string' ? req.query.status.trim().toLowerCase() : 'all';
+    if (status !== 'all' && !ALLOWED_INQUIRY_STATUSES.includes(status)) {
+      return res.status(400).json({ status: 'error', message: 'Invalid inquiry status filter.' });
+    }
+
+    const search = typeof req.query?.search === 'string' ? req.query.search.slice(0, 100) : '';
+    const deps = req.app.locals.managerInquiryDeps || {};
+
+    const data = await listManagerInquiries(
+      { page, perPage, status, search, inquiryId },
+      deps
+    );
+
+    return res.status(200).json({
+      status: 'success',
+      inquiries: data.inquiries,
+      summary: data.summary,
+      pagination: data.pagination,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function patchInquiry(req, res, next) {
+  try {
+    const inquiryId = Number(req.params.id);
+    if (!Number.isInteger(inquiryId) || inquiryId <= 0) {
+      return res.status(400).json({ status: 'error', message: 'Invalid inquiry ID.' });
+    }
+
+    const statusRaw = typeof req.body?.status === 'string' ? req.body.status.trim().toLowerCase() : '';
+    if (!ALLOWED_INQUIRY_STATUSES.includes(statusRaw)) {
+      return res.status(400).json({
+        status: 'error',
+        message: "Invalid inquiry status. Must be 'new', 'contacted', or 'closed'.",
+      });
+    }
+
+    const deps = req.app.locals.managerInquiryDeps || {};
+    const result = await updateManagerInquiryStatus(
+      inquiryId,
+      statusRaw,
+      req.user,
+      req.ip,
+      deps
+    );
+
+    if (!result.ok) {
+      return res.status(result.statusCode || 400).json({
+        status: 'error',
+        message: result.message,
+      });
+    }
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Inquiry status updated.',
+      inquiry: result.inquiry,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getDashboard,
   getCollectors,
@@ -291,4 +383,6 @@ module.exports = {
   patchRequest,
   resendEmail,
   listFeedback,
+  listInquiries,
+  patchInquiry,
 };

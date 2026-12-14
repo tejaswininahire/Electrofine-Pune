@@ -12,7 +12,7 @@ function buildNotificationScope(userId, userRole) {
     return {
       where: `(
         recipient_user_id = ?
-        OR (is_for_admin = 1 AND related_type = 'pickup_request')
+        OR (is_for_admin = 1 AND related_type IN ('pickup_request', 'public_inquiry'))
       )`,
       params: [userId],
     };

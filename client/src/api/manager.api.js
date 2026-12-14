@@ -50,3 +50,26 @@ export function fetchManagerFeedback({ page = 1, perPage = 10 } = {}) {
   params.set('per_page', String(perPage));
   return apiRequest(`/manager/feedback?${params.toString()}`);
 }
+
+export function fetchManagerInquiries({
+  page = 1,
+  perPage = 10,
+  status = 'all',
+  search = '',
+  inquiryId = '',
+} = {}) {
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('per_page', String(perPage));
+  if (status) params.set('status', status);
+  if (search) params.set('search', search);
+  if (inquiryId) params.set('inquiry_id', String(inquiryId));
+  return apiRequest(`/manager/inquiries?${params.toString()}`);
+}
+
+export function updateManagerInquiryStatus(inquiryId, status) {
+  return apiRequest(`/manager/inquiries/${inquiryId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+}

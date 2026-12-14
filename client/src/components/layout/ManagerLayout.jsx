@@ -146,6 +146,9 @@ export function ManagerLayout({ title, subtitle, unreadCountOverride, children }
             <NavLink to="/manager/requests" className={navLinkClass} onClick={closeMenus}>
               Manage Requests
             </NavLink>
+            <NavLink to="/manager/inquiries" className={navLinkClass} onClick={closeMenus}>
+              Inquiries
+            </NavLink>
             <NavLink to="/manager/feedback" className={navLinkClass} onClick={closeMenus}>
               Feedback
             </NavLink>
@@ -210,7 +213,11 @@ export function ManagerLayout({ title, subtitle, unreadCountOverride, children }
                         recentNotifs.map((n) => (
                           <Link
                             key={n.id}
-                            to="/manager/notifications"
+                            to={
+                              n.related_type === 'public_inquiry'
+                                ? `/manager/inquiries${n.related_id ? `?inquiryId=${n.related_id}` : ''}`
+                                : '/manager/notifications'
+                            }
                             className={`pub-bell-item ${Number(n.is_read) === 0 ? 'unread' : ''}`}
                             onClick={closeMenus}
                           >

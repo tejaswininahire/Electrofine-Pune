@@ -25,6 +25,7 @@ import { CollectorScanPage } from './pages/collector/CollectorScanPage';
 import { CollectorLayout } from './components/layout/CollectorLayout';
 import { ManagerDashboardPage } from './pages/manager/ManagerDashboardPage';
 import { ManagerRequestsPage } from './pages/manager/ManagerRequestsPage';
+import { ManagerInquiriesPage } from './pages/manager/ManagerInquiriesPage';
 import { ManagerFeedbackPage } from './pages/manager/ManagerFeedbackPage';
 import { ManagerLayout } from './components/layout/ManagerLayout';
 import { AdminActivityLogsPage } from './pages/admin/AdminActivityLogsPage';
@@ -178,6 +179,14 @@ function App() {
             }
           />
           <Route
+            path="/manager/inquiries"
+            element={
+              <ProtectedRoute allowedRoles={ROLE_GROUPS.MANAGEMENT}>
+                <ManagerInquiriesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/manager/feedback"
             element={
               <ProtectedRoute allowedRoles={ROLE_GROUPS.MANAGEMENT}>
@@ -219,6 +228,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={ROLE_GROUPS.ADMIN}>
                 <ManagerRequestsPage LayoutComponent={AdminLayout} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/inquiries"
+            element={
+              <ProtectedRoute allowedRoles={ROLE_GROUPS.ADMIN}>
+                <ManagerInquiriesPage LayoutComponent={AdminLayout} />
               </ProtectedRoute>
             }
           />
@@ -288,6 +305,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={ROLE_GROUPS.SUPERADMIN}>
                 <ManagerRequestsPage LayoutComponent={SuperadminLayout} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/superadmin/inquiries"
+            element={
+              <ProtectedRoute allowedRoles={ROLE_GROUPS.SUPERADMIN}>
+                <ManagerInquiriesPage LayoutComponent={SuperadminLayout} />
               </ProtectedRoute>
             }
           />

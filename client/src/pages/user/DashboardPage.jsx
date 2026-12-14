@@ -168,7 +168,7 @@ export function DashboardPage() {
               </strong>
             </article>
             <article className="kpi-card">
-              <span className="kpi-label">Estimated CO2 Saved</span>
+              <span className="kpi-label">Estimated CO₂ Saved</span>
               <strong className="kpi-value" data-testid="kpi-co2">
                 {Number(stats?.co2_saved ?? 0).toFixed(2)} kg
               </strong>

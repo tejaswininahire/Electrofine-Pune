@@ -1,6 +1,14 @@
 const { pool } = require('../config/db');
 const { logActivity } = require('./activityLog.service');
 const { sendPickupScheduleEmail } = require('./email.service');
+const {
+  formatRequestId,
+  formatInquiryId,
+  formatNotificationStatus,
+  formatNotificationDate,
+} = require('../utils/formatters');
+
+const ALLOWED_INQUIRY_STATUSES = ['new', 'contacted', 'closed'];
 
 const ALLOWED_STATUSES = [
   'pending',
@@ -458,11 +466,15 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
     );
 
     if (existing.user_id) {
-      const title = `Pickup request #${requestId} updated: ${nextStatus}`;
+      const formattedRequestId = formatRequestId(requestId);
+      const formattedStatus = formatNotificationStatus(nextStatus);
+      const title = `Pickup request ${formattedRequestId} updated: ${formattedStatus}`;
       const parts = [
-        `Your pickup request for ${existing.waste_type || 'e-waste'} (${existing.quantity ?? 0} kg) is now '${nextStatus}'.`,
+        `Your pickup request for ${existing.waste_type || 'e-waste'} (${existing.quantity ?? 0} kg) is now ${formattedStatus}.`,
       ];
-      if (nextScheduledDate) parts.push(`Scheduled: ${nextScheduledDate}.`);
+      if (nextScheduledDate) {
+        parts.push(`Scheduled: ${formatNotificationDate(nextScheduledDate)}.`);
+      }
       if (nextDriverName) parts.push(`Driver: ${nextDriverName}.`);
       if (nextVehicleNumber) parts.push(`Vehicle: ${nextVehicleNumber}.`);
 
@@ -569,7 +581,7 @@ async function resendManagerScheduleEmail(
          ) VALUES (?, ?, ?, 'pickup_request', 0, 0, 'pickup_request', ?, NOW())`,
         [
           request.user_id,
-          `Pickup request #${requestId} schedule notice`,
+          `Pickup request ${formatRequestId(requestId)} schedule notice`,
           `Schedule details for your ${request.waste_type || 'e-waste'} (${request.quantity ?? 0} kg) pickup were sent to your email.`,
           requestId,
         ]
@@ -595,8 +607,215 @@ async function resendManagerScheduleEmail(
   return { ok: true, request_id: requestId };
 }
 
+async function listManagerInquiries(
+  { page = 1, perPage = 20, status = 'all', search = '', inquiryId = null } = {},
+  deps = {}
+) {
+  const queryFn = typeof deps.queryFn === 'function' ? deps.queryFn : pool.query.bind(pool);
+  const safePage = Math.max(1, Number(page) || 1);
+  const safePerPage = Math.max(5, Math.min(100, Number(perPage) || 20));
+  const offset = (safePage - 1) * safePerPage;
+
+  const whereClauses = [];
+  const params = [];
+
+  if (inquiryId) {
+    whereClauses.push('pi.inquiry_id = ?');
+    params.push(Number(inquiryId));
+  }
+
+  if (status && status !== 'all') {
+    whereClauses.push('pi.status = ?');
+    params.push(status);
+  }
+
+  const trimmedSearch = String(search || '').trim();
+  if (trimmedSearch) {
+    const like = `%${trimmedSearch}%`;
+    whereClauses.push(
+      '(pi.full_name LIKE ? OR pi.phone LIKE ? OR COALESCE(pi.email, \'\') LIKE ? OR pi.waste_type LIKE ? OR pi.message LIKE ?)'
+    );
+    params.push(like, like, like, like, like);
+  }
+
+  const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+  const [[summaryRow]] = await queryFn(
+    `SELECT
+       COUNT(*) AS total_count,
+       SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS new_count,
+       SUM(CASE WHEN status = 'contacted' THEN 1 ELSE 0 END) AS contacted_count,
+       SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS closed_count
+     FROM public_inquiries`
+  );
+
+  const [[countRow]] = await queryFn(
+    `SELECT COUNT(*) AS total
+     FROM public_inquiries pi
+     ${whereSql}`,
+    params
+  );
+
+  const total = Number(countRow?.total || 0);
+
+  const [inquiries] = await queryFn(
+    `SELECT
+       pi.inquiry_id,
+       pi.full_name,
+       pi.phone,
+       pi.email,
+       pi.address,
+       pi.waste_type,
+       pi.message,
+       pi.status,
+       pi.updated_by,
+       pi.updated_at,
+       pi.created_at,
+       NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') AS updated_by_name,
+       u.user_type AS updated_by_role
+     FROM public_inquiries pi
+     LEFT JOIN users u ON u.user_id = pi.updated_by
+     ${whereSql}
+     ORDER BY pi.created_at DESC, pi.inquiry_id DESC
+     LIMIT ? OFFSET ?`,
+    [...params, safePerPage, offset]
+  );
+
+  return {
+    inquiries,
+    summary: {
+      all: Number(summaryRow?.total_count || 0),
+      new: Number(summaryRow?.new_count || 0),
+      contacted: Number(summaryRow?.contacted_count || 0),
+      closed: Number(summaryRow?.closed_count || 0),
+    },
+    pagination: {
+      total,
+      page: safePage,
+      per_page: safePerPage,
+      total_pages: total > 0 ? Math.ceil(total / safePerPage) : 1,
+    },
+  };
+}
+
+async function updateManagerInquiryStatus(inquiryId, nextStatus, managerUser, ipAddress, deps = {}) {
+  const activityLogger =
+    typeof deps.activityLogger === 'function' ? deps.activityLogger : logActivity;
+
+  if (typeof deps.queryFn === 'function') {
+    const queryFn = deps.queryFn;
+    const [[existing]] = await queryFn(
+      'SELECT inquiry_id, status FROM public_inquiries WHERE inquiry_id = ? LIMIT 1',
+      [inquiryId]
+    );
+    if (!existing) {
+      return { ok: false, statusCode: 404, message: 'Public inquiry not found.' };
+    }
+
+    await queryFn(
+      `UPDATE public_inquiries
+       SET status = ?, updated_by = ?, updated_at = NOW()
+       WHERE inquiry_id = ?`,
+      [nextStatus, managerUser.user_id, inquiryId]
+    );
+
+    await activityLogger(
+      managerUser,
+      'manager_update_inquiry',
+      `Updated public inquiry ${formatInquiryId(inquiryId)} status from '${existing.status}' to '${nextStatus}'`,
+      ipAddress,
+      null
+    );
+
+    const [[updated]] = await queryFn(
+      `SELECT
+         pi.inquiry_id,
+         pi.full_name,
+         pi.phone,
+         pi.email,
+         pi.address,
+         pi.waste_type,
+         pi.message,
+         pi.status,
+         pi.updated_by,
+         pi.updated_at,
+         pi.created_at,
+         NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') AS updated_by_name,
+         u.user_type AS updated_by_role
+       FROM public_inquiries pi
+       LEFT JOIN users u ON u.user_id = pi.updated_by
+       WHERE pi.inquiry_id = ?
+       LIMIT 1`,
+      [inquiryId]
+    );
+
+    return { ok: true, inquiry: updated };
+  }
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const [[existing]] = await connection.query(
+      'SELECT inquiry_id, status FROM public_inquiries WHERE inquiry_id = ? LIMIT 1 FOR UPDATE',
+      [inquiryId]
+    );
+    if (!existing) {
+      await connection.rollback();
+      return { ok: false, statusCode: 404, message: 'Public inquiry not found.' };
+    }
+
+    await connection.query(
+      `UPDATE public_inquiries
+       SET status = ?, updated_by = ?, updated_at = NOW()
+       WHERE inquiry_id = ?`,
+      [nextStatus, managerUser.user_id, inquiryId]
+    );
+
+    await activityLogger(
+      managerUser,
+      'manager_update_inquiry',
+      `Updated public inquiry ${formatInquiryId(inquiryId)} status from '${existing.status}' to '${nextStatus}'`,
+      ipAddress,
+      connection
+    );
+
+    await connection.commit();
+  } catch (err) {
+    await connection.rollback();
+    throw err;
+  } finally {
+    connection.release();
+  }
+
+  const [[updated]] = await pool.query(
+    `SELECT
+       pi.inquiry_id,
+       pi.full_name,
+       pi.phone,
+       pi.email,
+       pi.address,
+       pi.waste_type,
+       pi.message,
+       pi.status,
+       pi.updated_by,
+       pi.updated_at,
+       pi.created_at,
+       NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') AS updated_by_name,
+       u.user_type AS updated_by_role
+     FROM public_inquiries pi
+     LEFT JOIN users u ON u.user_id = pi.updated_by
+     WHERE pi.inquiry_id = ?
+     LIMIT 1`,
+    [inquiryId]
+  );
+
+  return { ok: true, inquiry: updated };
+}
+
 module.exports = {
   ALLOWED_STATUSES,
+  ALLOWED_INQUIRY_STATUSES,
   SORT_MAP,
   getManagerDashboard,
   listActiveCollectors,
@@ -604,4 +823,6 @@ module.exports = {
   updateManagerRequest,
   resendManagerScheduleEmail,
   getFeedbackSummary,
+  listManagerInquiries,
+  updateManagerInquiryStatus,
 };

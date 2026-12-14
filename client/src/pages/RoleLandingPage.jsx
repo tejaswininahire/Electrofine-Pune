@@ -20,7 +20,7 @@ export function RoleLandingPage({ title }) {
           <div>
             <h1 className="brand-title">{title}</h1>
             <p className="subtitle" style={{ marginBottom: 0 }}>
-              Authenticated Session Shell (Phase 2B)
+              Account Portal
             </p>
           </div>
           <div className="action-row">

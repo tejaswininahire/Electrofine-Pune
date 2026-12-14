@@ -392,9 +392,12 @@ CREATE TABLE IF NOT EXISTS `public_inquiries` (
   `waste_type` varchar(100) NOT NULL,
   `message` text NOT NULL,
   `status` enum('new','contacted','closed') NOT NULL DEFAULT 'new',
+  `updated_by` int(11) DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`inquiry_id`),
-  KEY `idx_public_inquiries_status_created` (`status`,`created_at`)
+  KEY `idx_public_inquiries_status_created` (`status`,`created_at`),
+  KEY `idx_public_inquiries_updated_by` (`updated_by`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -424,6 +427,12 @@ ALTER TABLE `feedback`
 --
 ALTER TABLE `pickup_requests`
   ADD CONSTRAINT `fk_pickup_requests_assigned_collector` FOREIGN KEY (`assigned_collector_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
+-- Constraints for table `public_inquiries`
+--
+ALTER TABLE `public_inquiries`
+  ADD CONSTRAINT `fk_public_inquiries_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`user_id`) ON DELETE SET NULL;
 
 --
 -- Constraints for table `user_stats`

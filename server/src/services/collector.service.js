@@ -1,5 +1,6 @@
 const { pool } = require('../config/db');
 const { logActivity } = require('./activityLog.service');
+const { formatRequestId } = require('../utils/formatters');
 
 const READY_STATUSES = ['assigned', 'accepted', 'scheduled'];
 const ALLOWED_TRANSITIONS = Object.freeze({
@@ -153,10 +154,11 @@ async function updateCollectorPickupStatus(collectorUser, requestId, nextStatus,
     );
 
     if (row.user_id) {
+      const formattedRequestId = formatRequestId(requestId);
       const title =
         normalizedNext === 'completed'
-          ? `Pickup request #${requestId} completed`
-          : `Pickup request #${requestId} is now in transit`;
+          ? `Pickup request ${formattedRequestId} completed`
+          : `Pickup request ${formattedRequestId} is now in transit`;
       const message =
         normalizedNext === 'completed'
           ? `Your e-waste pickup for ${row.waste_type || 'e-waste'} (${row.quantity ?? 0} kg) has been completed.`
