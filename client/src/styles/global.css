@@ -735,82 +735,6 @@ body {
   border-top: 1px solid var(--border);
 }
 
-/* Phase 7 Stage 3: Collector QR Generation & Scanner */
-.qr-panel {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.qr-panel-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.qr-panel-header h3 {
-  margin: 0 0 4px;
-  font-size: 1rem;
-}
-
-.qr-preview-box {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  margin-top: 12px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: #f8fafc;
-}
-
-.qr-preview-box img {
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: #ffffff;
-}
-
-.qr-meta p {
-  margin: 0 0 10px;
-  font-size: 0.9rem;
-}
-
-.qr-scan-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.scanner-video-wrap {
-  margin: 14px 0;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #0f172a;
-}
-
-.scanner-video {
-  width: 100%;
-  max-height: 260px;
-  display: block;
-  object-fit: cover;
-}
-
-.scanner-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.file-upload-btn {
-  position: relative;
-  cursor: pointer;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -820,18 +744,6 @@ body {
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   border: 0;
-}
-
-.qr-manual-form {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-
-@media (max-width: 860px) {
-  .qr-scan-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* Phase 8 Stage 3: Manager Portal */
@@ -2433,11 +2345,6 @@ body {
 
   .portal-shell-branded .portal-page-title {
     font-size: 1.35rem;
-  }
-
-  .qr-preview-box img {
-    max-width: 100%;
-    height: auto;
   }
 
   .modal-footer-actions {

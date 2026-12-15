@@ -195,22 +195,8 @@ function App() {
             <Route path="/collector/notifications" element={<CollectorNotificationsPage />} />
             <Route path="/collector/profile" element={<CollectorProfilePage />} />
           </Route>
-          <Route
-            path="/collector/scan"
-            element={
-              <ProtectedRoute>
-                <Navigate to="/unauthorized" replace />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/collector/qr/*"
-            element={
-              <ProtectedRoute>
-                <Navigate to="/unauthorized" replace />
-              </ProtectedRoute>
-            }
-          />
+
+
           <Route
             path="/manager/dashboard"
             element={

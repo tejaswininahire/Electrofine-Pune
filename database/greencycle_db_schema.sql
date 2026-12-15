@@ -144,8 +144,6 @@ CREATE TABLE `pickup_requests` (
   `completed_date` datetime DEFAULT NULL,
   `assigned_to` varchar(255) DEFAULT NULL,
   `assigned_collector_id` int(11) DEFAULT NULL,
-  `qr_token_hash` char(64) DEFAULT NULL,
-  `qr_token_expires` datetime DEFAULT NULL,
   `admin_notes` text DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NULL DEFAULT NULL ON UPDATE current_timestamp(),
@@ -282,8 +280,7 @@ ALTER TABLE `pickup_requests`
   ADD KEY `created_at` (`created_at`),
   ADD KEY `contact_id` (`contact_id`),
   ADD KEY `completed_date` (`completed_date`),
-  ADD KEY `idx_pickup_requests_assigned_collector_id` (`assigned_collector_id`),
-  ADD KEY `idx_pickup_requests_qr_token_hash` (`qr_token_hash`);
+  ADD KEY `idx_pickup_requests_assigned_collector_id` (`assigned_collector_id`);
 
 --
 -- Indexes for table `rate_limits`

@@ -6,7 +6,6 @@ const app = require('../src/app');
 const { pool } = require('../src/config/db');
 const { closeSessionStore } = require('../src/config/session');
 const { hashPassword } = require('../src/utils/password');
-const { sha256Hex } = require('../src/utils/crypto');
 const { requireRole, ROLE_GROUPS, ROLES } = require('../src/middleware/rbac.middleware');
 
 describe('Phase 8 Stage 2 Manager Portal Backend APIs & RBAC', () => {
@@ -239,7 +238,7 @@ describe('Phase 8 Stage 2 Manager Portal Backend APIs & RBAC', () => {
     assert.ok(fbBody.breakdown['5'] >= 1);
   });
 
-  it('updates requests transactionally, syncs assigned_collector_id & assigned_to, invalidates QR, and resends emails', async () => {
+  it('updates requests transactionally, syncs assigned_collector_id & assigned_to, and resends emails', async () => {
     const mgr = mgrSession;
     const reqId = createdRequestIds[0];
     const reqRejectId = createdRequestIds[1];
@@ -292,13 +291,7 @@ describe('Phase 8 Stage 2 Manager Portal Backend APIs & RBAC', () => {
     assert.equal(updateBody.email_sent, true);
     assert.equal(emailCalls, 1);
 
-    // 3. Seed QR token hash then reassign collector -> QR token must be invalidated
-    const fakeHash = sha256Hex('temp-qr-token');
-    await pool.query(
-      'UPDATE pickup_requests SET qr_token_hash = ?, qr_token_expires = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 24 HOUR) WHERE request_id = ?',
-      [fakeHash, reqId]
-    );
-
+    // 3. Reassign collector -> assigned_collector_id and assigned_to must sync
     const reassignRes = await trackedFetch(`${baseUrl}/api/manager/requests/${reqId}`, {
       method: 'PATCH',
       headers: {
@@ -309,14 +302,12 @@ describe('Phase 8 Stage 2 Manager Portal Backend APIs & RBAC', () => {
       body: JSON.stringify({ assigned_collector_id: userIds.collectorActive2 }),
     });
     assert.equal(reassignRes.status, 200);
-    const [[qrCheck]] = await pool.query(
-      'SELECT qr_token_hash, qr_token_expires, assigned_collector_id, assigned_to FROM pickup_requests WHERE request_id = ?',
+    const [[reassignCheck]] = await pool.query(
+      'SELECT assigned_collector_id, assigned_to FROM pickup_requests WHERE request_id = ?',
       [reqId]
     );
-    assert.equal(qrCheck.qr_token_hash, null);
-    assert.equal(qrCheck.qr_token_expires, null);
-    assert.equal(qrCheck.assigned_collector_id, userIds.collectorActive2);
-    assert.equal(qrCheck.assigned_to, 'Test collectorActive2');
+    assert.equal(reassignCheck.assigned_collector_id, userIds.collectorActive2);
+    assert.equal(reassignCheck.assigned_to, 'Test collectorActive2');
 
     // 4. Reject request
     const rejRes = await trackedFetch(`${baseUrl}/api/manager/requests/${reqRejectId}`, {

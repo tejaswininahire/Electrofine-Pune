@@ -13,6 +13,8 @@ import {
 import { CollectorWorkflowTimeline } from '../../components/collector/CollectorWorkflowTimeline';
 import { CollectorLayout } from '../../components/layout/CollectorLayout';
 
+
+
 const PER_PAGE = 8;
 
 export function CollectorPickupsPage() {

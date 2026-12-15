@@ -224,6 +224,7 @@ export function CollectorLayout({
               {mobileMenuOpen ? t('nav.close') : t('nav.menu')}
             </button>
           </div>
+
         </div>
 
         <nav
