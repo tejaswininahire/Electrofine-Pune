@@ -1,4 +1,5 @@
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/guards/ProtectedRoute';
 import { HomePage } from './pages/HomePage';
@@ -19,9 +20,8 @@ import { RequestPickupPage } from './pages/user/RequestPickupPage';
 import { MyRequestsPage } from './pages/user/MyRequestsPage';
 import { NotificationsPage } from './pages/user/NotificationsPage';
 import { FeedbackPage } from './pages/user/FeedbackPage';
-import { CollectorDashboardPage } from './pages/collector/CollectorDashboardPage';
-import { CollectorPickupsPage } from './pages/collector/CollectorPickupsPage';
-import { CollectorScanPage } from './pages/collector/CollectorScanPage';
+import { useAuth } from './hooks/useAuth';
+import { CollectorProvider } from './components/collector/CollectorContext';
 import { CollectorLayout } from './components/layout/CollectorLayout';
 import { ManagerDashboardPage } from './pages/manager/ManagerDashboardPage';
 import { ManagerRequestsPage } from './pages/manager/ManagerRequestsPage';
@@ -33,6 +33,69 @@ import { AdminStaffPage } from './pages/admin/AdminStaffPage';
 import { AdminLayout } from './components/layout/AdminLayout';
 import { SuperadminLayout } from './components/layout/SuperadminLayout';
 import { ROLE_GROUPS, ROLES } from './utils/roles';
+
+const CollectorDashboardPage = lazy(() =>
+  import('./pages/collector/CollectorDashboardPage').then((m) => ({
+    default: m.CollectorDashboardPage,
+  }))
+);
+const CollectorPickupsPage = lazy(() =>
+  import('./pages/collector/CollectorPickupsPage').then((m) => ({
+    default: m.CollectorPickupsPage,
+  }))
+);
+const CollectorPickupDetailsPage = lazy(() =>
+  import('./pages/collector/CollectorPickupDetailsPage').then((m) => ({
+    default: m.CollectorPickupDetailsPage,
+  }))
+);
+const CollectorRoutePage = lazy(() =>
+  import('./pages/collector/CollectorRoutePage').then((m) => ({
+    default: m.CollectorRoutePage,
+  }))
+);
+const CollectorReportsPage = lazy(() =>
+  import('./pages/collector/CollectorReportsPage').then((m) => ({
+    default: m.CollectorReportsPage,
+  }))
+);
+const CollectorPerformancePage = lazy(() =>
+  import('./pages/collector/CollectorPerformancePage').then((m) => ({
+    default: m.CollectorPerformancePage,
+  }))
+);
+const CollectorNotificationsPage = lazy(() =>
+  import('./pages/collector/CollectorNotificationsPage').then((m) => ({
+    default: m.CollectorNotificationsPage,
+  }))
+);
+const CollectorProfilePage = lazy(() =>
+  import('./pages/collector/CollectorProfilePage').then((m) => ({
+    default: m.CollectorProfilePage,
+  }))
+);
+
+function CollectorRouteShell() {
+  const { user } = useAuth();
+  return (
+    <ProtectedRoute allowedRoles={[ROLES.COLLECTOR]}>
+      <CollectorProvider key={user?.user_id || 'anon'}>
+        <Suspense
+          fallback={
+            <CollectorLayout>
+              <section className="col-skeleton-grid" aria-busy="true">
+                <div className="col-skeleton-box" />
+                <div className="col-skeleton-box" />
+              </section>
+            </CollectorLayout>
+          }
+        >
+          <Outlet />
+        </Suspense>
+      </CollectorProvider>
+    </ProtectedRoute>
+  );
+}
 
 function UnauthorizedPage() {
   return (
@@ -122,43 +185,29 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/collector/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.COLLECTOR]}>
-                <CollectorDashboardPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/collector/pickups"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.COLLECTOR]}>
-                <CollectorPickupsPage />
-              </ProtectedRoute>
-            }
-          />
+          <Route element={<CollectorRouteShell />}>
+            <Route path="/collector/dashboard" element={<CollectorDashboardPage />} />
+            <Route path="/collector/pickups" element={<CollectorPickupsPage />} />
+            <Route path="/collector/pickups/:requestId" element={<CollectorPickupDetailsPage />} />
+            <Route path="/collector/route" element={<CollectorRoutePage />} />
+            <Route path="/collector/reports" element={<CollectorReportsPage />} />
+            <Route path="/collector/performance" element={<CollectorPerformancePage />} />
+            <Route path="/collector/notifications" element={<CollectorNotificationsPage />} />
+            <Route path="/collector/profile" element={<CollectorProfilePage />} />
+          </Route>
           <Route
             path="/collector/scan"
             element={
-              <ProtectedRoute allowedRoles={[ROLES.COLLECTOR]}>
-                <CollectorScanPage />
+              <ProtectedRoute>
+                <Navigate to="/unauthorized" replace />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/collector/notifications"
+            path="/collector/qr/*"
             element={
-              <ProtectedRoute allowedRoles={[ROLES.COLLECTOR]}>
-                <NotificationsPage LayoutComponent={CollectorLayout} />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/collector/profile"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.COLLECTOR]}>
-                <ProfilePage LayoutComponent={CollectorLayout} />
+              <ProtectedRoute>
+                <Navigate to="/unauthorized" replace />
               </ProtectedRoute>
             }
           />
