@@ -364,14 +364,10 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
 
     let nextCollectorId = existing.assigned_collector_id;
     let nextAssignedTo = existing.assigned_to;
-    let invalidateQr = false;
 
     if (Object.prototype.hasOwnProperty.call(updates, 'assigned_collector_id')) {
       const incomingId = updates.assigned_collector_id;
       if (incomingId === null || incomingId === '') {
-        if (existing.assigned_collector_id !== null) {
-          invalidateQr = true;
-        }
         nextCollectorId = null;
         nextAssignedTo = null;
       } else {
@@ -408,9 +404,6 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
           };
         }
 
-        if (Number(existing.assigned_collector_id || 0) !== collectorIdNum) {
-          invalidateQr = true;
-        }
         nextCollectorId = collector.user_id;
         nextAssignedTo =
           `${collector.first_name || ''} ${collector.last_name || ''}`.trim() ||
@@ -436,8 +429,6 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
 
     const completedExpr =
       nextStatus === 'completed' && currentStatus !== 'completed' ? 'NOW()' : 'completed_date';
-    const qrHashExpr = invalidateQr ? 'NULL' : 'qr_token_hash';
-    const qrExpiresExpr = invalidateQr ? 'NULL' : 'qr_token_expires';
 
     await connection.query(
       `UPDATE pickup_requests
@@ -449,8 +440,6 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
            driver_name = ?,
            vehicle_number = ?,
            admin_notes = ?,
-           qr_token_hash = ${qrHashExpr},
-           qr_token_expires = ${qrExpiresExpr},
            updated_at = NOW()
        WHERE request_id = ?`,
       [
@@ -489,7 +478,7 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
     await activityLogger(
       managerUser,
       'manager_update',
-      `Updated pickup request #${requestId} status to ${nextStatus}${invalidateQr ? ' (collector changed, QR cleared)' : ''}`,
+      `Updated pickup request #${requestId} status to ${nextStatus}`,
       ipAddress,
       connection
     );

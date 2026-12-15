@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import { CollectorLayout } from '../../components/layout/CollectorLayout';
 import {
   fetchCollectorPickups,
-  generateCollectorPickupQr,
-  revokeCollectorPickupQr,
   updateCollectorPickupStatus,
 } from '../../api/collector.api';
 import { fetchCsrfToken } from '../../api/auth.api';
@@ -73,15 +70,6 @@ export function CollectorPickupsPage() {
   const [actionSuccess, setActionSuccess] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
   const [selectedPickup, setSelectedPickup] = useState(null);
-  const [qrState, setQrState] = useState({
-    loading: false,
-    revoking: false,
-    dataUrl: '',
-    token: '',
-    expiresAt: '',
-    error: '',
-    notice: '',
-  });
 
   useEffect(() => {
     let cancelled = false;
@@ -333,15 +321,6 @@ export function CollectorPickupsPage() {
                             type="button"
                             className="btn btn-secondary btn-sm"
                             onClick={() => {
-                              setQrState({
-                                loading: false,
-                                revoking: false,
-                                dataUrl: '',
-                                token: '',
-                                expiresAt: '',
-                                error: '',
-                                notice: '',
-                              });
                               setSelectedPickup(item);
                             }}
                           >
@@ -449,156 +428,6 @@ export function CollectorPickupsPage() {
                 <dd>{selectedPickup.address}</dd>
               </div>
             </dl>
-
-            {NEXT_ACTION_BY_STATUS[String(selectedPickup.status || '').toLowerCase()] && (
-              <div className="qr-panel">
-                <div className="qr-panel-header">
-                  <div>
-                    <h3>Pickup Verification QR Code</h3>
-                    <p className="subtitle">
-                      Valid for 24 hours. Regenerating invalidates any previous QR code.
-                    </p>
-                  </div>
-                  <div className="action-row">
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      disabled={qrState.loading || qrState.revoking}
-                      onClick={async () => {
-                        setQrState((prev) => ({
-                          ...prev,
-                          loading: true,
-                          error: '',
-                          notice: '',
-                        }));
-                        try {
-                          if (!getCsrfToken()) {
-                            await fetchCsrfToken();
-                          }
-                          const res = await generateCollectorPickupQr(
-                            selectedPickup.request_id
-                          );
-                          if (res.ok && res.data?.token) {
-                            const scanUrl = `${window.location.origin}/collector/scan?token=${encodeURIComponent(res.data.token)}`;
-                            const dataUrl = await QRCode.toDataURL(scanUrl, {
-                              width: 220,
-                              margin: 2,
-                            });
-                            setQrState({
-                              loading: false,
-                              revoking: false,
-                              dataUrl,
-                              token: res.data.token,
-                              expiresAt: res.data.expires_at || '',
-                              error: '',
-                              notice: '24-hour QR code generated.',
-                            });
-                          } else {
-                            setQrState((prev) => ({
-                              ...prev,
-                              loading: false,
-                              error: res.data?.message || 'Unable to generate QR code.',
-                            }));
-                          }
-                        } catch {
-                          setQrState((prev) => ({
-                            ...prev,
-                            loading: false,
-                            error: 'Network error while generating QR code.',
-                          }));
-                        }
-                      }}
-                    >
-                      {qrState.loading
-                        ? 'Generating...'
-                        : qrState.dataUrl
-                          ? 'Regenerate QR'
-                          : 'Generate QR Code'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      disabled={qrState.loading || qrState.revoking}
-                      onClick={async () => {
-                        setQrState((prev) => ({
-                          ...prev,
-                          revoking: true,
-                          error: '',
-                          notice: '',
-                        }));
-                        try {
-                          if (!getCsrfToken()) {
-                            await fetchCsrfToken();
-                          }
-                          const res = await revokeCollectorPickupQr(
-                            selectedPickup.request_id
-                          );
-                          if (res.ok) {
-                            setQrState({
-                              loading: false,
-                              revoking: false,
-                              dataUrl: '',
-                              token: '',
-                              expiresAt: '',
-                              error: '',
-                              notice: 'QR code revoked.',
-                            });
-                          } else {
-                            setQrState((prev) => ({
-                              ...prev,
-                              revoking: false,
-                              error: res.data?.message || 'Unable to revoke QR code.',
-                            }));
-                          }
-                        } catch {
-                          setQrState((prev) => ({
-                            ...prev,
-                            revoking: false,
-                            error: 'Network error while revoking QR code.',
-                          }));
-                        }
-                      }}
-                    >
-                      {qrState.revoking ? 'Revoking...' : 'Revoke QR'}
-                    </button>
-                  </div>
-                </div>
-
-                {qrState.error && (
-                  <div className="alert alert-error" role="alert">
-                    {qrState.error}
-                  </div>
-                )}
-                {qrState.notice && (
-                  <div className="alert alert-success" role="status">
-                    {qrState.notice}
-                  </div>
-                )}
-                {qrState.dataUrl && (
-                  <div className="qr-preview-box">
-                    <img
-                      src={qrState.dataUrl}
-                      alt={`QR code for ${formatRequestId(selectedPickup.request_id)}`}
-                      width={220}
-                      height={220}
-                    />
-                    <div className="qr-meta">
-                      <p>
-                        <strong>Expires:</strong>{' '}
-                        {qrState.expiresAt ? formatDate(qrState.expiresAt) : '24 hours'}
-                      </p>
-                      <a
-                        href={qrState.dataUrl}
-                        download={`pickup-${selectedPickup.request_id}-qr.png`}
-                        className="btn btn-secondary btn-sm"
-                      >
-                        Download QR PNG
-                      </a>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
 
             {NEXT_ACTION_BY_STATUS[String(selectedPickup.status || '').toLowerCase()] && (
               <div className="modal-footer-actions">

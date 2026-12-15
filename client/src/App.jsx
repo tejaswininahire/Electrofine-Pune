@@ -21,7 +21,6 @@ import { NotificationsPage } from './pages/user/NotificationsPage';
 import { FeedbackPage } from './pages/user/FeedbackPage';
 import { CollectorDashboardPage } from './pages/collector/CollectorDashboardPage';
 import { CollectorPickupsPage } from './pages/collector/CollectorPickupsPage';
-import { CollectorScanPage } from './pages/collector/CollectorScanPage';
 import { CollectorLayout } from './components/layout/CollectorLayout';
 import { ManagerDashboardPage } from './pages/manager/ManagerDashboardPage';
 import { ManagerRequestsPage } from './pages/manager/ManagerRequestsPage';
@@ -135,14 +134,6 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={[ROLES.COLLECTOR]}>
                 <CollectorPickupsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/collector/scan"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.COLLECTOR]}>
-                <CollectorScanPage />
               </ProtectedRoute>
             }
           />

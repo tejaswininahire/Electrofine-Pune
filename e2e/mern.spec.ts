@@ -274,7 +274,7 @@ test.describe('Electrofine MERN E2E Regression Suite', () => {
     await captureContextCookies(page);
   });
 
-  test('Collector Portal & QR: assigned pickups, QR generation, verification without PII, and RBAC', async ({
+  test('Collector Portal: assigned pickups, details modal, and RBAC', async ({
     page,
   }) => {
     attachSessionTracker(page);
@@ -285,22 +285,10 @@ test.describe('Electrofine MERN E2E Regression Suite', () => {
     await expect(page.getByText('E2E Servers').first()).toBeVisible();
 
     await page.getByRole('button', { name: 'Details' }).first().click();
-    const qrResponsePromise = page.waitForResponse(
-      (res) => res.url().includes('/api/collector/pickups/') && res.url().endsWith('/qr') && res.request().method() === 'POST'
-    );
-    await page.getByRole('button', { name: /Generate QR Code/i }).click();
-    const qrResp = await qrResponsePromise;
-    expect(qrResp.status()).toBe(200);
-    const qrData = await qrResp.json();
-    const rawToken = qrData.token || '';
-    expect(rawToken.length).toBeGreaterThanOrEqual(32);
-    await expect(page.locator('.qr-preview-box img')).toBeVisible();
-
-    await page.goto('/collector/scan');
-    await page.locator('#qr-token-input').fill(rawToken);
-    await page.getByRole('button', { name: 'Verify QR Token' }).click();
-    await expect(page.getByText('E2E Servers')).toBeVisible();
-    await expect(page.getByText(EMAILS.individual)).toHaveCount(0);
+    await expect(
+      page.getByRole('dialog').getByRole('button', { name: /Mark In Transit/i })
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
 
     await page.goto('/manager/requests');
     await expect(page).toHaveURL(/\/unauthorized/);

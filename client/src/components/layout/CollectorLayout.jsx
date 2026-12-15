@@ -146,9 +146,6 @@ export function CollectorLayout({ title, subtitle, unreadCountOverride, children
             <NavLink to="/collector/pickups" className={navLinkClass} onClick={closeMenus}>
               Assigned Pickups
             </NavLink>
-            <NavLink to="/collector/scan" className={navLinkClass} onClick={closeMenus}>
-              Scan QR
-            </NavLink>
             <NavLink to="/collector/notifications" className={navLinkClass} onClick={closeMenus}>
               Notifications
               {unreadCount > 0 && (

@@ -148,7 +148,7 @@ The exported `database/greencycle_db_schema.sql` already includes the structural
 1. `001_phase2b_sessions_and_verification.sql` — `sessions` table and `users.verification_token_expires`.
 2. `002_add_users_auth_version.sql` — `users.auth_version`.
 3. `003_add_pickup_requests_assigned_collector_id.sql` — `pickup_requests.assigned_collector_id` (foreign key to `users.user_id`).
-4. `004_add_pickup_requests_qr_token_hash.sql` — `pickup_requests.qr_token_hash` and `pickup_requests.qr_token_expires`.
+4. `004_add_pickup_requests_qr_token_hash.sql` — historical QR token migration (superseded by `007_drop_pickup_requests_qr_columns.sql`).
 
 **Important:** For a fresh local setup using `database/greencycle_db_schema.sql`, **do NOT execute migrations `001`–`004` again**. Re-running them on the imported schema may cause duplicate-column, index, or constraint errors.
 
@@ -204,7 +204,7 @@ npx playwright test
 
 1. **`individual`:** Public homepage landing (`/`) after login; Customer Portal (`/dashboard`, `/request-pickup`, `/my-requests`, `/notifications`, `/feedback`, `/profile`, `/change-password`) scoped to own records.
 2. **`business`:** Shared Customer Portal with full parity to `individual`, scoped to own business records.
-3. **`collector`:** Restricted staff portal (`/collector/dashboard`, `/collector/pickups`, `/collector/scan`, `/collector/notifications`, `/collector/profile`); manages only assigned pickups (`assigned_collector_id`), updates allowed statuses, and generates/verifies 24h QR tokens without exposing customer PII.
+3. **`collector`:** Restricted staff portal (`/collector/dashboard`, `/collector/pickups`, `/collector/notifications`, `/collector/profile`); manages only assigned pickups (`assigned_collector_id`) and updates allowed statuses (`in_transit`, `completed`).
 4. **`manager`:** Operational management (`/manager/dashboard`, `/manager/requests`, `/manager/feedback`, `/manager/notifications`, `/manager/profile`); analytics, filtering/CSV export, scheduling, rejecting, collector assignment, schedule email resend, and feedback review.
 5. **`admin`:** Admin portal (`/admin/*`); full Manager capabilities plus `/admin/activity-logs` and `/admin/staff` (creating `collector`/`manager` staff accounts and resending setup invites).
 6. **`superadmin`:** Strict PHP parity via `/superadmin/*`, sharing Admin/Manager operational, activity-log, and staff-management tools.
