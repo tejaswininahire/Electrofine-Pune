@@ -118,13 +118,13 @@ export function HomePage() {
               <div className="pub-stats-grid">
                 <div className="pub-stat-card pub-stat-1">
                   <div className="pub-stat-label">Total Requests</div>
-                  <div className="pub-stat-number">{customerStats.total_requests ?? 0}</div>
+                  <div className="pub-stat-number">{customerStats.total_pickups ?? 0}</div>
                   <div className="pub-stat-sub">Submitted Pickups</div>
                 </div>
                 <div className="pub-stat-card pub-stat-2">
                   <div className="pub-stat-label">E-Waste Recycled</div>
                   <div className="pub-stat-number">
-                    {Number(customerStats.total_waste_kg || 0).toFixed(1)} kg
+                    {Number(customerStats.total_waste || 0).toFixed(1)} kg
                   </div>
                   <div className="pub-stat-sub">Total Collected</div>
                 </div>
@@ -136,7 +136,7 @@ export function HomePage() {
                 <div className="pub-stat-card pub-stat-4">
                   <div className="pub-stat-label">CO₂ Emissions Saved</div>
                   <div className="pub-stat-number">
-                    {Number(customerStats.estimated_co2_saved_kg || 0).toFixed(1)} kg
+                    {Number(customerStats.co2_saved || 0).toFixed(1)} kg
                   </div>
                   <div className="pub-stat-sub">Environmental Impact</div>
                 </div>

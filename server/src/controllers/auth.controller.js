@@ -11,15 +11,27 @@ const {
   resetPasswordWithToken,
   changeUserPassword,
 } = require('../services/auth.service');
+const {
+  getMobileVerificationSession,
+  requestMobileOtpSlot,
+  recordMobileOtpFailure,
+  confirmMobileOtpVerification,
+  changeMobileNumberForChallenge,
+} = require('../services/phoneVerification.service');
+const { normalizePhoneToE164 } = require('../utils/validators');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^[0-9+\-\s()]{7,20}$/;
+const CHALLENGE_TOKEN_REGEX = /^[a-f0-9]{64}$/i;
+const MAX_PASSWORD_BYTES = 72;
 const PASSWORD_POLICY_MSG =
-  'Password must be at least 8 characters and include uppercase, lowercase, number, and special character';
+  'Password must be 8–72 characters (max 72 bytes) and include uppercase, lowercase, number, and special character';
 
 function isStrongPassword(password) {
   return (
     typeof password === 'string' &&
     password.length >= 8 &&
+    Buffer.byteLength(password, 'utf8') <= MAX_PASSWORD_BYTES &&
     /[A-Z]/.test(password) &&
     /[a-z]/.test(password) &&
     /[0-9]/.test(password) &&
@@ -66,12 +78,16 @@ async function register(req, res, next) {
     if (!email || !EMAIL_REGEX.test(email) || email.length > 255) {
       errors.push('Valid email is required');
     }
-    if (!phone || phone.length > 20) errors.push('Phone number is required');
+    if (!phone || !PHONE_REGEX.test(phone)) errors.push('Valid phone number is required (7-20 characters)');
     if (!isStrongPassword(password)) errors.push(PASSWORD_POLICY_MSG);
     if (password !== confirm_password) errors.push('Passwords do not match');
     if (!isTermsAccepted(body.terms)) errors.push('You must agree to Terms of Service');
     if (!PUBLIC_REGISTER_ROLES.includes(user_type)) {
       errors.push('Invalid account type selected');
+    } else if (user_type === 'individual' && !normalizePhoneToE164(phone)) {
+      errors.push(
+        'Please enter a valid mobile number (e.g. 9876543210 or +919876543210)'
+      );
     }
 
     if (errors.length > 0) {
@@ -94,9 +110,20 @@ async function register(req, res, next) {
       });
     }
 
+    if (result.statusCode === 202 || result.emailDispatched === false) {
+      return res.status(202).json({
+        status: 'warning',
+        email_dispatched: false,
+        message: result.message,
+        ...(result.mobileVerification ? { mobile_verification: result.mobileVerification } : {}),
+      });
+    }
+
     return res.status(result.statusCode).json({
       status: 'success',
+      email_dispatched: true,
       message: result.message,
+      ...(result.mobileVerification ? { mobile_verification: result.mobileVerification } : {}),
     });
   } catch (err) {
     return next(err);
@@ -142,6 +169,13 @@ async function resendVerification(req, res, next) {
       email,
       req.app.locals.resendDeps || req.app.locals.registerDeps || {}
     );
+
+    if (!result.ok) {
+      return res.status(result.statusCode).json({
+        status: 'error',
+        message: result.message,
+      });
+    }
 
     return res.status(result.statusCode).json({
       status: 'success',
@@ -237,11 +271,21 @@ async function login(req, res, next) {
       });
     }
 
+    if (Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_BYTES) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'Invalid email or password.',
+      });
+    }
+
     const result = await authenticateUser(email, password, req.ip);
     if (!result.ok) {
       return res.status(result.statusCode).json({
         status: 'error',
         message: result.message,
+        ...(result.code ? { code: result.code } : {}),
+        ...(result.verificationOptions ? { verification_options: result.verificationOptions } : {}),
+        ...(result.mobileVerification ? { mobile_verification: result.mobileVerification } : {}),
       });
     }
 
@@ -362,11 +406,205 @@ async function changePassword(req, res, next) {
   }
 }
 
+function readValidChallengeToken(body) {
+  const token = typeof body?.challenge_token === 'string' ? body.challenge_token.trim() : '';
+  return CHALLENGE_TOKEN_REGEX.test(token) ? token : null;
+}
+
+async function getMobileSession(req, res, next) {
+  try {
+    const token = readValidChallengeToken(req.body);
+    if (!token) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid or missing mobile verification session token.',
+      });
+    }
+    const result = await getMobileVerificationSession(token);
+    if (!result.ok) {
+      return res.status(result.statusCode).json({
+        status: 'error',
+        message: result.message,
+      });
+    }
+    return res.status(200).json({
+      status: 'success',
+      session: result.session,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function requestMobileOtp(req, res, next) {
+  try {
+    const token = readValidChallengeToken(req.body);
+    if (!token) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid or missing mobile verification session token.',
+      });
+    }
+    const result = await requestMobileOtpSlot(token);
+    if (!result.ok) {
+      return res.status(result.statusCode).json({
+        status: 'error',
+        message: result.message,
+        ...(result.retryAfterSeconds ? { retry_after_seconds: result.retryAfterSeconds } : {}),
+      });
+    }
+    return res.status(200).json({
+      status: 'success',
+      session: result.session,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function reportMobileOtpFailure(req, res, next) {
+  try {
+    const token = readValidChallengeToken(req.body);
+    if (!token) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid or missing mobile verification session token.',
+      });
+    }
+    const result = await recordMobileOtpFailure(
+      token,
+      req.ip,
+      req.app.locals.mobileVerifyDeps || {}
+    );
+    if (!result.ok) {
+      return res.status(result.statusCode).json({
+        status: 'error',
+        message: result.message,
+        ...(result.attemptsRemaining !== undefined
+          ? { attempts_remaining: result.attemptsRemaining }
+          : {}),
+      });
+    }
+    return res.status(200).json({
+      status: 'success',
+      attempts_remaining: result.attemptsRemaining,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function confirmMobileOtp(req, res, next) {
+  try {
+    const token = readValidChallengeToken(req.body);
+    const firebaseIdToken =
+      typeof req.body?.firebase_id_token === 'string' ? req.body.firebase_id_token.trim() : '';
+
+    if (!token) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid or missing mobile verification session token.',
+      });
+    }
+    if (!firebaseIdToken) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Firebase verification ID token is required.',
+      });
+    }
+
+    const result = await confirmMobileOtpVerification(
+      token,
+      firebaseIdToken,
+      req.ip,
+      req.app.locals.mobileVerifyDeps || {}
+    );
+    if (!result.ok) {
+      return res.status(result.statusCode).json({
+        status: 'error',
+        message: result.message,
+        ...(result.attemptsRemaining !== undefined
+          ? { attempts_remaining: result.attemptsRemaining }
+          : {}),
+      });
+    }
+    return res.status(200).json({
+      status: 'success',
+      phone_verified: result.phone_verified,
+      email_verified: result.email_verified,
+      can_login: result.can_login,
+      masked_phone: result.masked_phone,
+      message: result.message,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function changeMobilePhone(req, res, next) {
+  try {
+    const token = readValidChallengeToken(req.body);
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const newPhone = typeof req.body?.new_phone === 'string' ? req.body.new_phone.trim() : '';
+
+    if (!token) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid or missing mobile verification session token.',
+      });
+    }
+    if (!password) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Your account password is required to change the mobile number.',
+      });
+    }
+    if (Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_BYTES) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'Account password verification failed.',
+      });
+    }
+    if (!newPhone || !normalizePhoneToE164(newPhone)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Please enter a valid mobile number (e.g. 9876543210 or +919876543210).',
+      });
+    }
+
+    const result = await changeMobileNumberForChallenge(
+      token,
+      password,
+      newPhone,
+      req.ip,
+      req.app.locals.mobileVerifyDeps || {}
+    );
+    if (!result.ok) {
+      return res.status(result.statusCode).json({
+        status: 'error',
+        message: result.message,
+      });
+    }
+    return res.status(200).json({
+      status: 'success',
+      session: result.session,
+      message: result.message,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getCsrf,
   register,
   verifyEmail,
   resendVerification,
+  getMobileSession,
+  requestMobileOtp,
+  reportMobileOtpFailure,
+  confirmMobileOtp,
+  changeMobilePhone,
   forgotPassword,
   resetPassword,
   changePassword,

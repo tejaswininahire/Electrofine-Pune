@@ -11,19 +11,11 @@ const {
   listManagerInquiries,
   updateManagerInquiryStatus,
 } = require('../services/manager.service');
-
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-const DATETIME_REGEX = /^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?$/;
-
-function normalizeDateTimeInput(value) {
-  if (value === null || value === '') return null;
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  if (!DATETIME_REGEX.test(trimmed)) return undefined;
-  const normalized = trimmed.replace('T', ' ');
-  return normalized.length === 16 ? `${normalized}:00` : normalized;
-}
+const {
+  isValidCalendarDate,
+  normalizeValidDateTimeInput,
+  parseStrictNumber,
+} = require('../utils/validators');
 
 async function getDashboard(req, res, next) {
   try {
@@ -86,10 +78,10 @@ async function listRequests(req, res, next) {
     const dateFrom = typeof req.query?.date_from === 'string' ? req.query.date_from.trim() : '';
     const dateTo = typeof req.query?.date_to === 'string' ? req.query.date_to.trim() : '';
 
-    if (dateFrom && !DATE_REGEX.test(dateFrom)) {
+    if (dateFrom && !isValidCalendarDate(dateFrom)) {
       return res.status(400).json({ status: 'error', message: 'Invalid date_from format (YYYY-MM-DD).' });
     }
-    if (dateTo && !DATE_REGEX.test(dateTo)) {
+    if (dateTo && !isValidCalendarDate(dateTo)) {
       return res.status(400).json({ status: 'error', message: 'Invalid date_to format (YYYY-MM-DD).' });
     }
     if (dateFrom && dateTo && dateFrom > dateTo) {
@@ -136,7 +128,7 @@ async function patchRequest(req, res, next) {
     }
 
     if (Object.prototype.hasOwnProperty.call(body, 'scheduled_date')) {
-      const normalized = normalizeDateTimeInput(body.scheduled_date);
+      const normalized = normalizeValidDateTimeInput(body.scheduled_date);
       if (normalized === undefined) {
         return res.status(400).json({
           status: 'error',
@@ -147,7 +139,16 @@ async function patchRequest(req, res, next) {
     }
 
     if (Object.prototype.hasOwnProperty.call(body, 'assigned_collector_id')) {
-      updates.assigned_collector_id = body.assigned_collector_id;
+      const rawCollectorId = body.assigned_collector_id;
+      if (rawCollectorId !== null && rawCollectorId !== '') {
+        const parsedId = parseStrictNumber(rawCollectorId);
+        if (!Number.isInteger(parsedId) || parsedId <= 0) {
+          return res.status(400).json({ status: 'error', message: 'Invalid collector ID.' });
+        }
+        updates.assigned_collector_id = parsedId;
+      } else {
+        updates.assigned_collector_id = null;
+      }
     }
 
     if (Object.prototype.hasOwnProperty.call(body, 'driver_name')) {
@@ -225,12 +226,18 @@ async function resendEmail(req, res, next) {
 
     const body = req.body || {};
     const overrides = {};
-    if (typeof body.scheduled_date === 'string' && body.scheduled_date.trim()) {
-      const normalized = normalizeDateTimeInput(body.scheduled_date);
+    if (
+      Object.prototype.hasOwnProperty.call(body, 'scheduled_date') &&
+      body.scheduled_date !== null &&
+      body.scheduled_date !== ''
+    ) {
+      const normalized = normalizeValidDateTimeInput(body.scheduled_date);
       if (normalized === undefined) {
         return res.status(400).json({ status: 'error', message: 'Invalid scheduled_date override.' });
       }
-      overrides.scheduled_date = normalized;
+      if (normalized) {
+        overrides.scheduled_date = normalized;
+      }
     }
     for (const key of ['driver_name', 'vehicle_number', 'assigned_to', 'admin_notes']) {
       if (typeof body[key] === 'string' && body[key].trim()) {

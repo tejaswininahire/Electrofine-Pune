@@ -19,6 +19,7 @@ async function startServer() {
   const app = require('./app');
   const { pool, checkDatabaseConnection } = require('./config/db');
   const { closeSessionStore } = require('./config/session');
+  const { validateSmtpConfig, verifySmtpConnection } = require('./config/mailer');
   poolRef = pool;
   closeSessionStoreRef = closeSessionStore;
 
@@ -31,9 +32,30 @@ async function startServer() {
     );
   }
 
+  const smtpCheck = validateSmtpConfig(env.smtp);
+  if (!smtpCheck.valid) {
+    console.warn(
+      `[Email] SMTP configuration incomplete (${smtpCheck.errorCode}). Verification emails will not send until SMTP_* env variables are set.`
+    );
+  } else {
+    verifySmtpConnection()
+      .then((res) => {
+        if (res.ok) {
+          console.log('[Email] SMTP transporter verified successfully.');
+        } else {
+          console.warn(
+            `[Email] SMTP connectivity verification failed (${res.errorCode}). Check SMTP_HOST, SMTP_PORT, SMTP_SECURE, and SMTP credentials.`
+          );
+        }
+      })
+      .catch(() => {});
+  }
+
   server = app.listen(env.port, () => {
+    const bindLocation =
+      env.nodeEnv === 'production' ? `port ${env.port}` : `http://localhost:${env.port}`;
     console.log(
-      `[Server] Electrofine Express API running on http://localhost:${env.port} (${env.nodeEnv})`
+      `[Server] Electrofine Express API running on ${bindLocation} (${env.nodeEnv})`
     );
   });
 }

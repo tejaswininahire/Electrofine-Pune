@@ -8,6 +8,7 @@ import {
   ELECTROFINE_CENTER,
   estimateStopMetrics,
   extractAreaFromAddress,
+  resolvePickupProofRecord,
   resolveWorkflowStage,
 } from '../../components/collector/collectorMetrics';
 import { CollectorWorkflowTimeline } from '../../components/collector/CollectorWorkflowTimeline';
@@ -52,7 +53,7 @@ export function CollectorPickupDetailsPage() {
     );
   }
 
-  const rec = fieldRecords[String(pickup.request_id)] || null;
+  const rec = resolvePickupProofRecord(pickup, fieldRecords[String(pickup.request_id)]);
   const stage = resolveWorkflowStage(pickup, rec);
   const backendStatus = String(pickup.status || 'assigned').toLowerCase();
   const isClosed = ['completed', 'cancelled', 'rejected'].includes(backendStatus);

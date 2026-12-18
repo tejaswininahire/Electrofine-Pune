@@ -1,9 +1,10 @@
 const { submitFeedback } = require('../services/feedback.service');
+const { parseStrictNumber } = require('../utils/validators');
 
 async function createFeedback(req, res, next) {
   try {
     const body = req.body || {};
-    const ratingNum = Number(body.rating);
+    const ratingNum = parseStrictNumber(body.rating);
     const rawComment =
       typeof body.comment === 'string'
         ? body.comment

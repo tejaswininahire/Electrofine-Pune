@@ -188,6 +188,10 @@ CREATE TABLE `users` (
   `last_name` varchar(100) NOT NULL,
   `email` varchar(255) NOT NULL,
   `phone` varchar(20) NOT NULL,
+  `phone_verified` tinyint(1) NOT NULL DEFAULT 0,
+  `phone_verified_at` datetime DEFAULT NULL,
+  `phone_e164` varchar(20) DEFAULT NULL,
+  `phone_verification_required` tinyint(1) NOT NULL DEFAULT 0,
   `password` varchar(255) NOT NULL,
   `user_type` enum('individual','business','collector','manager','admin','superadmin') NOT NULL DEFAULT 'individual',
   `status` enum('active','inactive','suspended') NOT NULL DEFAULT 'active',
@@ -303,7 +307,8 @@ ALTER TABLE `users`
   ADD UNIQUE KEY `email` (`email`),
   ADD KEY `idx_email` (`email`),
   ADD KEY `idx_user_type` (`user_type`),
-  ADD KEY `idx_status` (`status`);
+  ADD KEY `idx_status` (`status`),
+  ADD KEY `idx_users_phone_e164_verified` (`phone_e164`,`phone_verified`);
 
 --
 -- Indexes for table `user_stats`
@@ -395,6 +400,77 @@ CREATE TABLE IF NOT EXISTS `public_inquiries` (
   PRIMARY KEY (`inquiry_id`),
   KEY `idx_public_inquiries_status_created` (`status`,`created_at`),
   KEY `idx_public_inquiries_updated_by` (`updated_by`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `pickup_completion_proofs`
+--
+
+CREATE TABLE IF NOT EXISTS `pickup_completion_proofs` (
+  `proof_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `request_id` int(10) UNSIGNED NOT NULL,
+  `collector_user_id` int(11) DEFAULT NULL,
+  `collected_weight` decimal(10,2) NOT NULL,
+  `photo_data_url` mediumtext NOT NULL,
+  `signature_data_url` mediumtext DEFAULT NULL,
+  `gps_lat` decimal(10,6) DEFAULT NULL,
+  `gps_lng` decimal(10,6) DEFAULT NULL,
+  `gps_accuracy` int(11) DEFAULT NULL,
+  `remarks` text DEFAULT NULL,
+  `captured_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`proof_id`),
+  UNIQUE KEY `uniq_completion_proof_request` (`request_id`),
+  KEY `idx_completion_proof_collector` (`collector_user_id`),
+  CONSTRAINT `fk_completion_proof_request` FOREIGN KEY (`request_id`) REFERENCES `pickup_requests` (`request_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_completion_proof_collector` FOREIGN KEY (`collector_user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `notification_reads`
+--
+
+CREATE TABLE IF NOT EXISTS `notification_reads` (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `notification_id` int(10) UNSIGNED NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `read_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_notif_read_user` (`notification_id`,`user_id`),
+  KEY `idx_notif_read_user` (`user_id`),
+  CONSTRAINT `fk_notif_reads_notification` FOREIGN KEY (`notification_id`) REFERENCES `notifications` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_notif_reads_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `phone_verification_challenges`
+--
+
+CREATE TABLE IF NOT EXISTS `phone_verification_challenges` (
+  `challenge_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `token_hash` char(64) NOT NULL,
+  `phone_e164` varchar(20) NOT NULL,
+  `otp_sent_at` datetime DEFAULT NULL,
+  `otp_expires_at` datetime DEFAULT NULL,
+  `resend_count` int(11) NOT NULL DEFAULT 0,
+  `failed_attempts` int(11) NOT NULL DEFAULT 0,
+  `locked_until` datetime DEFAULT NULL,
+  `used_at` datetime DEFAULT NULL,
+  `expires_at` datetime NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`challenge_id`),
+  UNIQUE KEY `uniq_phone_challenge_token_hash` (`token_hash`),
+  KEY `idx_phone_challenge_user` (`user_id`,`used_at`),
+  CONSTRAINT `fk_phone_challenge_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --

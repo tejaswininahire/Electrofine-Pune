@@ -3,6 +3,7 @@ const { hashPassword } = require('../utils/password');
 const { generateRandomToken, sha256Hex } = require('../utils/crypto');
 const { logActivity } = require('./activityLog.service');
 const { sendStaffSetupEmail } = require('./email.service');
+const { escapeLikePattern } = require('../utils/validators');
 
 const ASSIGNABLE_STAFF_ROLES = Object.freeze(['collector', 'manager']);
 const ALLOWED_LOG_ROLES = Object.freeze([
@@ -44,7 +45,7 @@ async function listActivityLogs({
   const trimmedSearch = String(search || '').trim();
   if (trimmedSearch) {
     conditions.push('(username LIKE ? OR description LIKE ? OR activity_type LIKE ?)');
-    const pattern = `%${trimmedSearch}%`;
+    const pattern = `%${escapeLikePattern(trimmedSearch)}%`;
     params.push(pattern, pattern, pattern);
   }
 

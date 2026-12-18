@@ -1,15 +1,13 @@
 {
-    "dependencies":  {
-                         "@tensorflow/tfjs-converter":  "^4.22.0"
-                     },
-    "devDependencies":  {
-                            "@eslint/js":  "^10.0.1",
-                            "@playwright/test":  "^1.61.1",
-                            "@types/node":  "^26.1.1",
-                            "concurrently":  "^10.1.0",
-                            "eslint":  "^10.7.0"
-                        },
-    "scripts":  {
-                    "dev":  "concurrently -k -n CLIENT,SERVER \"npm run dev --prefix client\" \"npm run dev --prefix server\""
-                }
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@playwright/test": "^1.61.1",
+        "@types/node": "^26.1.1",
+        "concurrently": "^10.1.0",
+        "eslint": "^10.7.0",
+        "typescript": "^7.1.2"
+    },
+    "scripts": {
+        "dev": "concurrently -k -n CLIENT,SERVER \"npm run dev --prefix client\" \"npm run dev --prefix server\""
+    }
 }

@@ -1,12 +1,16 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { fetchCsrfToken, resendVerificationRequest } from '../../api/auth.api';
 import { getCsrfToken } from '../../api/client';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ResendVerificationPage() {
-  const [email, setEmail] = useState('');
+  const [searchParams] = useSearchParams();
+  const initialEmail = (searchParams.get('email') || '').trim().toLowerCase();
+  const [email, setEmail] = useState(() =>
+    EMAIL_REGEX.test(initialEmail) && initialEmail.length <= 255 ? initialEmail : ''
+  );
   const [fieldError, setFieldError] = useState('');
   const [serverError, setServerError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');

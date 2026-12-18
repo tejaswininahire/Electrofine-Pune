@@ -123,3 +123,50 @@ export async function changePasswordRequest({
     skipUnauthorizedHandler: true,
   });
 }
+
+export async function fetchMobileVerificationSession(challengeToken) {
+  return apiRequest('/auth/verify-mobile/session', {
+    method: 'POST',
+    body: JSON.stringify({ challenge_token: challengeToken }),
+    skipUnauthorizedHandler: true,
+  });
+}
+
+export async function requestMobileOtpSlot(challengeToken) {
+  return apiRequest('/auth/verify-mobile/request-otp', {
+    method: 'POST',
+    body: JSON.stringify({ challenge_token: challengeToken }),
+    skipUnauthorizedHandler: true,
+  });
+}
+
+export async function reportMobileOtpFailure(challengeToken) {
+  return apiRequest('/auth/verify-mobile/failed-attempt', {
+    method: 'POST',
+    body: JSON.stringify({ challenge_token: challengeToken }),
+    skipUnauthorizedHandler: true,
+  });
+}
+
+export async function confirmMobileOtp(challengeToken, firebaseIdToken) {
+  return apiRequest('/auth/verify-mobile/confirm', {
+    method: 'POST',
+    body: JSON.stringify({
+      challenge_token: challengeToken,
+      firebase_id_token: firebaseIdToken,
+    }),
+    skipUnauthorizedHandler: true,
+  });
+}
+
+export async function changeMobileNumber(challengeToken, password, newPhone) {
+  return apiRequest('/auth/verify-mobile/phone', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      challenge_token: challengeToken,
+      password,
+      new_phone: newPhone,
+    }),
+    skipUnauthorizedHandler: true,
+  });
+}

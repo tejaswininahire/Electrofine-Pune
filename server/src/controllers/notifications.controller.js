@@ -6,8 +6,21 @@ const {
 
 async function listNotifications(req, res, next) {
   try {
-    const page = req.query?.page;
-    const perPage = req.query?.per_page;
+    const pageRaw = req.query?.page;
+    const perPageRaw = req.query?.per_page;
+
+    const page = pageRaw !== undefined ? Number(pageRaw) : 1;
+    const perPage = perPageRaw !== undefined ? Number(perPageRaw) : 10;
+
+    if (!Number.isInteger(page) || page < 1) {
+      return res.status(400).json({ status: 'error', message: 'Invalid page parameter.' });
+    }
+    if (!Number.isInteger(perPage) || perPage < 5 || perPage > 100) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid per_page parameter (5-100).',
+      });
+    }
 
     const data = await getUserNotifications(req.user.user_id, {
       page,

@@ -8,6 +8,7 @@ import {
   computePriorityForPickup,
   extractAreaFromAddress,
   filterPickupsByPeriod,
+  resolvePickupProofRecord,
   resolveWorkflowStage,
 } from '../../components/collector/collectorMetrics';
 import { CollectorWorkflowTimeline } from '../../components/collector/CollectorWorkflowTimeline';
@@ -319,7 +320,7 @@ export function CollectorPickupsPage() {
         <>
           <div className="col-pickup-list">
             {pagedPickups.map((item) => {
-              const rec = fieldRecords[String(item.request_id)];
+              const rec = resolvePickupProofRecord(item, fieldRecords[String(item.request_id)]);
               const stage = resolveWorkflowStage(item, rec);
               const priority = computePriorityForPickup(item);
               const area = extractAreaFromAddress(item.address);
@@ -333,7 +334,7 @@ export function CollectorPickupsPage() {
                   <div className="col-pickup-top">
                     <div className="col-pickup-title-group">
                       <span className="col-pickup-id">
-                        {t('pickups.pickupId', { id: item.request_id })} ┬À {area}
+                        {t('pickups.pickupId', { id: item.request_id })} · {area}
                       </span>
                       <h2 className="col-pickup-customer">{item.name}</h2>
                     </div>
@@ -351,11 +352,11 @@ export function CollectorPickupsPage() {
                   <div className="col-pickup-meta-grid">
                     <div className="col-meta-item">
                       <span className="col-meta-label">{t('pickups.customerPhone')}</span>
-                      <span className="col-meta-val">{item.phone || 'ÔÇö'}</span>
+                      <span className="col-meta-val">{item.phone || '—'}</span>
                     </div>
                     <div className="col-meta-item">
                       <span className="col-meta-label">{t('pickups.wasteCategory')}</span>
-                      <span className="col-meta-val">{item.waste_type || 'ÔÇö'}</span>
+                      <span className="col-meta-val">{item.waste_type || '—'}</span>
                     </div>
                     <div className="col-meta-item">
                       <span className="col-meta-label">{t('pickups.estWeight')}</span>
@@ -388,11 +389,11 @@ export function CollectorPickupsPage() {
                         <div className="col-pickup-meta-grid">
                           <div className="col-meta-item">
                             <span className="col-meta-label">{t('details.driverName')}</span>
-                            <span className="col-meta-val">{item.driver_name || 'ÔÇö'}</span>
+                            <span className="col-meta-val">{item.driver_name || '—'}</span>
                           </div>
                           <div className="col-meta-item">
                             <span className="col-meta-label">{t('details.vehicleNumber')}</span>
-                            <span className="col-meta-val">{item.vehicle_number || 'ÔÇö'}</span>
+                            <span className="col-meta-val">{item.vehicle_number || '—'}</span>
                           </div>
                           <div className="col-meta-item">
                             <span className="col-meta-label">{t('details.createdDate')}</span>

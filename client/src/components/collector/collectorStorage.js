@@ -117,11 +117,20 @@ export function saveCollectorState(userId, nextState) {
     // If quota exceeded due to large cached photos, prune oldest photos safely
     try {
       const prunedRecords = {};
-      for (const rk of Object.keys(trimmedRecords).slice(-25)) {
-        const rec = { ...trimmedRecords[rk] };
-        prunedRecords[rk] = rec;
+      for (const rk of Object.keys(trimmedRecords).slice(-15)) {
+        const { photoDataUrl: _dropPhoto, signatureDataUrl: _dropSig, ...lite } =
+          trimmedRecords[rk] || {};
+        prunedRecords[rk] = lite;
       }
-      storage.setItem(key, JSON.stringify({ ...payload, fieldRecords: prunedRecords }));
+      storage.setItem(
+        key,
+        JSON.stringify({
+          ...payload,
+          cachedDashboard: null,
+          cachedPickups: null,
+          fieldRecords: prunedRecords,
+        })
+      );
       return true;
     } catch {
       return false;

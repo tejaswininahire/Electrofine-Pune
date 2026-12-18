@@ -3,36 +3,88 @@ import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from 'react-rout
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/guards/ProtectedRoute';
 import { HomePage } from './pages/HomePage';
-import { AboutPage } from './pages/AboutPage';
-import { ServicesPage } from './pages/ServicesPage';
-import { GalleryPage } from './pages/GalleryPage';
-import { ContactPage } from './pages/ContactPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
-import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
-import { ResendVerificationPage } from './pages/auth/ResendVerificationPage';
-import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
-import { ChangePasswordPage } from './pages/auth/ChangePasswordPage';
 import { DashboardPage } from './pages/user/DashboardPage';
-import { ProfilePage } from './pages/user/ProfilePage';
-import { RequestPickupPage } from './pages/user/RequestPickupPage';
-import { MyRequestsPage } from './pages/user/MyRequestsPage';
-import { NotificationsPage } from './pages/user/NotificationsPage';
-import { FeedbackPage } from './pages/user/FeedbackPage';
 import { useAuth } from './hooks/useAuth';
 import { CollectorProvider } from './components/collector/CollectorContext';
 import { CollectorLayout } from './components/layout/CollectorLayout';
-import { ManagerDashboardPage } from './pages/manager/ManagerDashboardPage';
-import { ManagerRequestsPage } from './pages/manager/ManagerRequestsPage';
-import { ManagerInquiriesPage } from './pages/manager/ManagerInquiriesPage';
-import { ManagerFeedbackPage } from './pages/manager/ManagerFeedbackPage';
 import { ManagerLayout } from './components/layout/ManagerLayout';
-import { AdminActivityLogsPage } from './pages/admin/AdminActivityLogsPage';
-import { AdminStaffPage } from './pages/admin/AdminStaffPage';
 import { AdminLayout } from './components/layout/AdminLayout';
 import { SuperadminLayout } from './components/layout/SuperadminLayout';
 import { ROLE_GROUPS, ROLES } from './utils/roles';
+
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const ServicesPage = lazy(() =>
+  import('./pages/ServicesPage').then((m) => ({ default: m.ServicesPage }))
+);
+const GalleryPage = lazy(() =>
+  import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage }))
+);
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const VerifyEmailPage = lazy(() =>
+  import('./pages/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage }))
+);
+const VerifyMobilePage = lazy(() =>
+  import('./pages/auth/VerifyMobilePage').then((m) => ({ default: m.VerifyMobilePage }))
+);
+const ResendVerificationPage = lazy(() =>
+  import('./pages/auth/ResendVerificationPage').then((m) => ({
+    default: m.ResendVerificationPage,
+  }))
+);
+const ForgotPasswordPage = lazy(() =>
+  import('./pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const ResetPasswordPage = lazy(() =>
+  import('./pages/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
+);
+const ChangePasswordPage = lazy(() =>
+  import('./pages/auth/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage }))
+);
+const ProfilePage = lazy(() =>
+  import('./pages/user/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+const RequestPickupPage = lazy(() =>
+  import('./pages/user/RequestPickupPage').then((m) => ({ default: m.RequestPickupPage }))
+);
+const MyRequestsPage = lazy(() =>
+  import('./pages/user/MyRequestsPage').then((m) => ({ default: m.MyRequestsPage }))
+);
+const NotificationsPage = lazy(() =>
+  import('./pages/user/NotificationsPage').then((m) => ({ default: m.NotificationsPage }))
+);
+const FeedbackPage = lazy(() =>
+  import('./pages/user/FeedbackPage').then((m) => ({ default: m.FeedbackPage }))
+);
+const ManagerDashboardPage = lazy(() =>
+  import('./pages/manager/ManagerDashboardPage').then((m) => ({
+    default: m.ManagerDashboardPage,
+  }))
+);
+const ManagerRequestsPage = lazy(() =>
+  import('./pages/manager/ManagerRequestsPage').then((m) => ({ default: m.ManagerRequestsPage }))
+);
+const ManagerInquiriesPage = lazy(() =>
+  import('./pages/manager/ManagerInquiriesPage').then((m) => ({
+    default: m.ManagerInquiriesPage,
+  }))
+);
+const ManagerFeedbackPage = lazy(() =>
+  import('./pages/manager/ManagerFeedbackPage').then((m) => ({ default: m.ManagerFeedbackPage }))
+);
+const AdminActivityLogsPage = lazy(() =>
+  import('./pages/admin/AdminActivityLogsPage').then((m) => ({
+    default: m.AdminActivityLogsPage,
+  }))
+);
+const AdminStaffPage = lazy(() =>
+  import('./pages/admin/AdminStaffPage').then((m) => ({ default: m.AdminStaffPage }))
+);
 
 const CollectorDashboardPage = lazy(() =>
   import('./pages/collector/CollectorDashboardPage').then((m) => ({
@@ -115,7 +167,18 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
+        <Suspense
+          fallback={
+            <main className="app-shell">
+              <section className="card" aria-busy="true">
+                <p className="subtitle" style={{ margin: 0 }}>
+                  Loading...
+                </p>
+              </section>
+            </main>
+          }
+        >
+          <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/services" element={<ServicesPage />} />
@@ -124,6 +187,7 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/verify-mobile" element={<VerifyMobilePage />} />
           <Route path="/resend-verification" element={<ResendVerificationPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -401,7 +465,8 @@ function App() {
           />
 
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+          </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

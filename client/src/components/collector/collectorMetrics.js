@@ -211,6 +211,25 @@ export function filterPickupsByPeriod(pickups, period, dateFrom = '', dateTo = '
   });
 }
 
+export function resolvePickupProofRecord(pickup, fieldRecord) {
+  const srv = pickup?.completion_proof;
+  if (!srv && !fieldRecord) return null;
+  if (!srv) return fieldRecord;
+  return {
+    ...(fieldRecord || {}),
+    collectedWeight: srv.collected_weight ?? fieldRecord?.collectedWeight,
+    photoDataUrl: srv.photo_data_url || fieldRecord?.photoDataUrl || '',
+    signatureDataUrl: srv.signature_data_url || fieldRecord?.signatureDataUrl || '',
+    gps: srv.gps || fieldRecord?.gps || null,
+    remarks: srv.remarks ?? fieldRecord?.remarks ?? '',
+    proofTimestamp:
+      srv.captured_at || fieldRecord?.proofTimestamp || fieldRecord?.completedAt || null,
+    completedAt: pickup?.completed_date || srv.captured_at || fieldRecord?.completedAt || null,
+    collectorId: srv.collector_user_id ?? fieldRecord?.collectorId ?? null,
+    serverPersisted: true,
+  };
+}
+
 export function computeCollectorMetrics(pickups = [], fieldRecords = {}, statsFallback = null) {
   const now = new Date();
   let todayAssigned = 0;
@@ -239,7 +258,7 @@ export function computeCollectorMetrics(pickups = [], fieldRecords = {}, statsFa
 
   for (const p of pickups) {
     const status = String(p.status || 'assigned').toLowerCase();
-    const rec = fieldRecords[String(p.request_id)] || null;
+    const rec = resolvePickupProofRecord(p, fieldRecords[String(p.request_id)]);
     const refDate = getPickupReferenceDate(p);
     const compDate = p.completed_date ? new Date(p.completed_date) : rec?.completedAt ? new Date(rec.completedAt) : null;
 

@@ -4,6 +4,11 @@ const {
   register,
   verifyEmail,
   resendVerification,
+  getMobileSession,
+  requestMobileOtp,
+  reportMobileOtpFailure,
+  confirmMobileOtp,
+  changeMobilePhone,
   forgotPassword,
   resetPassword,
   changePassword,
@@ -21,19 +26,29 @@ const {
   forgotPasswordEmailRateLimiter,
   resetPasswordIpRateLimiter,
   changePasswordRateLimiter,
+  csrfRateLimiter,
+  verifyEmailRateLimiter,
+  mobileOtpRequestLimiter,
+  mobileOtpConfirmLimiter,
+  mobilePhoneChangeLimiter,
 } = require('../middleware/rateLimit.middleware');
 
 const router = express.Router();
 
-router.get('/csrf', getCsrf);
+router.get('/csrf', csrfRateLimiter, getCsrf);
 router.post('/register', registerRateLimiter, register);
-router.post('/verify-email', verifyEmail);
+router.post('/verify-email', verifyEmailRateLimiter, verifyEmail);
 router.post(
   '/resend-verification',
   resendIpRateLimiter,
   resendEmailRateLimiter,
   resendVerification
 );
+router.post('/verify-mobile/session', getMobileSession);
+router.post('/verify-mobile/request-otp', mobileOtpRequestLimiter, requestMobileOtp);
+router.post('/verify-mobile/failed-attempt', mobileOtpConfirmLimiter, reportMobileOtpFailure);
+router.post('/verify-mobile/confirm', mobileOtpConfirmLimiter, confirmMobileOtp);
+router.patch('/verify-mobile/phone', mobilePhoneChangeLimiter, changeMobilePhone);
 router.post(
   '/forgot-password',
   forgotPasswordIpRateLimiter,

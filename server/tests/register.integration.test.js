@@ -297,17 +297,16 @@ describe('Phase 3 Stage 2 Registration API Tests', () => {
     );
 
     assert.equal(res.ok, true);
-    assert.equal(res.statusCode, 200);
-    assert.equal('emailSent' in res, false);
-    assert.equal(
-      res.message,
-      'If this email is eligible, a verification link has been sent. Please check your inbox.'
-    );
+    assert.equal(res.statusCode, 202);
+    assert.equal(res.emailDispatched, false);
+    assert.doesNotMatch(res.message, /a verification link has been sent/i);
+    assert.match(res.message, /Resend Verification/i);
     assert.equal(JSON.stringify(res).includes('secret_cred'), false);
 
-    const [[dbUser]] = await pool.query('SELECT is_verified FROM users WHERE email = ?', [
+    const [[dbUser]] = await pool.query('SELECT is_verified, verification_token FROM users WHERE email = ?', [
       failMailEmail,
     ]);
     assert.equal(dbUser.is_verified, 0);
+    assert.match(dbUser.verification_token, /^[a-f0-9]{64}$/);
   });
 });

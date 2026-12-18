@@ -93,4 +93,19 @@ function galleryManifestPlugin() {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), galleryManifestPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('firebase')) {
+            return 'firebase-vendor'
+          }
+          if (id.includes('node_modules')) {
+            return 'vendor'
+          }
+          return undefined
+        },
+      },
+    },
+  },
 })

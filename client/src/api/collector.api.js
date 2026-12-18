@@ -18,3 +18,10 @@ export function updateCollectorPickupStatus(requestId, status) {
     body: JSON.stringify({ status }),
   });
 }
+
+export function completeCollectorPickup(requestId, proofPayload) {
+  return apiRequest(`/collector/pickups/${requestId}/complete`, {
+    method: 'POST',
+    body: JSON.stringify(proofPayload),
+  });
+}

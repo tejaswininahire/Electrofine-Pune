@@ -106,10 +106,53 @@ const changePasswordRateLimiter = rateLimit({
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: (req) =>
+    req.user?.user_id ? `pwchg:${req.user.user_id}` : `ip:${ipKeyGenerator(req.ip)}`,
   handler: (req, res) => {
     res.status(429).json({
       status: 'error',
       message: 'Too many password change attempts. Please try again later.',
+    });
+  },
+});
+
+const csrfRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 180,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({
+      status: 'error',
+      message: 'Too many session initialization requests. Please try again later.',
+    });
+  },
+});
+
+const verifyEmailRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({
+      status: 'error',
+      message: 'Too many verification attempts. Please try again later.',
+    });
+  },
+});
+
+const authenticatedMutationRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) =>
+    req.user?.user_id ? `usr:${req.user.user_id}` : `ip:${ipKeyGenerator(req.ip)}`,
+  handler: (req, res) => {
+    res.status(429).json({
+      status: 'error',
+      message: 'Too many requests submitted. Please try again later.',
     });
   },
 });
@@ -140,6 +183,45 @@ const inquiryRateLimiter = rateLimit({
   },
 });
 
+const mobileOtpRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({
+      status: 'error',
+      message: 'Too many OTP requests. Please wait before trying again.',
+    });
+  },
+});
+
+const mobileOtpConfirmLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({
+      status: 'error',
+      message: 'Too many OTP verification attempts. Please try again later.',
+    });
+  },
+});
+
+const mobilePhoneChangeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({
+      status: 'error',
+      message: 'Too many mobile number update attempts. Please try again later.',
+    });
+  },
+});
+
 module.exports = {
   loginRateLimiter,
   registerRateLimiter,
@@ -151,4 +233,10 @@ module.exports = {
   changePasswordRateLimiter,
   adminStaffRateLimiter,
   inquiryRateLimiter,
+  csrfRateLimiter,
+  verifyEmailRateLimiter,
+  authenticatedMutationRateLimiter,
+  mobileOtpRequestLimiter,
+  mobileOtpConfirmLimiter,
+  mobilePhoneChangeLimiter,
 };

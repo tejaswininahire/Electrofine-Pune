@@ -115,7 +115,7 @@ export function AuthProvider({ children }) {
     }
 
     // If CSRF token was stale (e.g. session expired or server restarted), refresh it for the next attempt
-    if (res.status === 403) {
+    if (res.status === 403 && !res.data?.code) {
       setCsrfToken(null);
       await fetchCsrfToken().catch(() => {});
     }
@@ -128,6 +128,9 @@ export function AuthProvider({ children }) {
     return {
       ok: false,
       status: res.status,
+      code: res.data?.code || null,
+      verification_options: res.data?.verification_options || null,
+      mobile_verification: res.data?.mobile_verification || null,
       message: res.data?.message || fallbackMessage,
     };
   }, []);

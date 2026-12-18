@@ -35,7 +35,7 @@ async function updateUserProfile(user, { first_name, last_name, phone }, ipAddre
     );
 
     const [rows] = await connection.query(
-      `SELECT user_id, first_name, last_name, email, phone, user_type, status, is_verified, last_login, created_at
+      `SELECT user_id, first_name, last_name, email, phone, user_type, status, is_verified, phone_verified, last_login, created_at
        FROM users
        WHERE user_id = ?
        LIMIT 1`,

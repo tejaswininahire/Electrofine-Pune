@@ -1,6 +1,7 @@
 const { pool } = require('../config/db');
 const { logActivity } = require('./activityLog.service');
 const { formatRequestId } = require('../utils/formatters');
+const { escapeLikePattern } = require('../utils/validators');
 
 const IN_PROGRESS_STATUSES = ['assigned', 'accepted', 'scheduled', 'in_transit'];
 
@@ -47,7 +48,7 @@ async function createPickupRequest(user, input, ipAddress, deps = {}) {
        ) VALUES (NULL, ?, ?, 'pickup_request', 0, 1, 'pickup_request', ?, NOW())`,
       [
         `New pickup request (${formatRequestId(requestId)})`,
-        `${fullName} (${user.email}) requested pickup for ${input.waste_type} - ${input.quantity} kg. Address: ${input.address}`,
+        `${fullName} requested pickup for ${input.waste_type} - ${input.quantity} kg. Address: ${input.address}`,
         requestId,
       ]
     );
@@ -109,7 +110,7 @@ async function getUserPickupRequests(userId, { status = 'all', search = '' } = {
   const trimmedSearch = String(search || '').trim();
   if (trimmedSearch) {
     conditions.push('(waste_type LIKE ? OR CAST(request_id AS CHAR) LIKE ?)');
-    const pattern = `%${trimmedSearch}%`;
+    const pattern = `%${escapeLikePattern(trimmedSearch)}%`;
     params.push(pattern, pattern);
   }
 

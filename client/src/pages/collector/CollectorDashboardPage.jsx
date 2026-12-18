@@ -383,7 +383,7 @@ export function CollectorDashboardPage() {
                       <div className="col-pickup-meta-grid">
                         <div className="col-meta-item">
                           <span className="col-meta-label">{t('pickups.wasteCategory')}</span>
-                          <span className="col-meta-val">{item.waste_type || 'ÔÇö'}</span>
+                          <span className="col-meta-val">{item.waste_type || '—'}</span>
                         </div>
                         <div className="col-meta-item">
                           <span className="col-meta-label">{t('pickups.estWeight')}</span>

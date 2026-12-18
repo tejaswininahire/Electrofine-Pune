@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  completeCollectorPickup,
   fetchCollectorDashboard,
   fetchCollectorPickups,
   updateCollectorPickupStatus,
@@ -299,28 +300,39 @@ export function CollectorProvider({ children }) {
         try {
           let currentStatus = String(item.baseStatus || '').toLowerCase();
           let ok = true;
-          if (
-            item.targetStatus === 'completed' &&
-            currentStatus !== 'in_transit' &&
-            currentStatus !== 'completed'
-          ) {
-            const step1 = await updateCollectorPickupStatus(item.requestId, 'in_transit');
-            ok = Boolean(step1.ok);
-            if (ok) currentStatus = 'in_transit';
-          }
-          if (ok && currentStatus !== item.targetStatus) {
-            const res = await updateCollectorPickupStatus(item.requestId, item.targetStatus);
-            if (!res.ok) {
-              if (res.status >= 500 || res.status === 0) {
+          if (item.targetStatus === 'completed' && item.proofPayload?.photoDataUrl) {
+            const compProofRes = await completeCollectorPickup(item.requestId, item.proofPayload);
+            if (!compProofRes.ok) {
+              if (compProofRes.status >= 500 || compProofRes.status === 0) {
                 remaining.push(item);
               }
             } else {
               syncedCount += 1;
             }
-          } else if (ok) {
-            syncedCount += 1;
           } else {
-            remaining.push(item);
+            if (
+              item.targetStatus === 'completed' &&
+              currentStatus !== 'in_transit' &&
+              currentStatus !== 'completed'
+            ) {
+              const step1 = await updateCollectorPickupStatus(item.requestId, 'in_transit');
+              ok = Boolean(step1.ok);
+              if (ok) currentStatus = 'in_transit';
+            }
+            if (ok && currentStatus !== item.targetStatus) {
+              const res = await updateCollectorPickupStatus(item.requestId, item.targetStatus);
+              if (!res.ok) {
+                if (res.status >= 500 || res.status === 0) {
+                  remaining.push(item);
+                }
+              } else {
+                syncedCount += 1;
+              }
+            } else if (ok) {
+              syncedCount += 1;
+            } else {
+              remaining.push(item);
+            }
           }
         } catch {
           remaining.push(...currentQueue.slice(i));
@@ -374,7 +386,7 @@ export function CollectorProvider({ children }) {
   );
 
   const queueOfflineTransition = useCallback(
-    (requestId, baseStatus, targetStatus) => {
+    (requestId, baseStatus, targetStatus, proofPayload = null) => {
       persist((prev) => {
         const filtered = (prev.syncQueue || []).filter(
           (q) => !(Number(q.requestId) === Number(requestId) && q.targetStatus === targetStatus)
@@ -388,6 +400,7 @@ export function CollectorProvider({ children }) {
               requestId: Number(requestId),
               baseStatus,
               targetStatus,
+              proofPayload: proofPayload || null,
               queuedAt: new Date().toISOString(),
             },
           ],
@@ -466,30 +479,30 @@ export function CollectorProvider({ children }) {
           }
 
           if (!navigator.onLine) {
-            queueOfflineTransition(reqId, currentBackendStatus, 'completed');
+            queueOfflineTransition(reqId, currentBackendStatus, 'completed', proofPayload);
             applyLocalPickupStatus(reqId, 'completed');
             return { ok: true, offline: true };
           }
 
           try {
             if (!getCsrfToken()) await fetchCsrfToken();
-            if (currentBackendStatus !== 'in_transit') {
-              const transitRes = await updateCollectorPickupStatus(reqId, 'in_transit');
-              if (!transitRes.ok) {
-                return {
-                  ok: false,
-                  message: transitRes.data?.message || 'Unable to move pickup to transit.',
-                };
-              }
-            }
-            const compRes = await updateCollectorPickupStatus(reqId, 'completed');
+            const compRes =
+              proofPayload && proofPayload.photoDataUrl
+                ? await completeCollectorPickup(reqId, proofPayload)
+                : await (async () => {
+                    if (currentBackendStatus !== 'in_transit') {
+                      const transitRes = await updateCollectorPickupStatus(reqId, 'in_transit');
+                      if (!transitRes.ok) return transitRes;
+                    }
+                    return updateCollectorPickupStatus(reqId, 'completed');
+                  })();
             if (compRes.ok && compRes.data?.status === 'success') {
               await refreshData({ silent: true });
               return { ok: true, pickup: compRes.data.pickup };
             }
             return { ok: false, message: compRes.data?.message || 'Unable to complete pickup.' };
           } catch {
-            queueOfflineTransition(reqId, currentBackendStatus, 'completed');
+            queueOfflineTransition(reqId, currentBackendStatus, 'completed', proofPayload);
             applyLocalPickupStatus(reqId, 'completed');
             return { ok: true, offline: true };
           }

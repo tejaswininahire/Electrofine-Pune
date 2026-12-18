@@ -92,12 +92,22 @@ export function ContactPage() {
       return;
     }
 
+    const trimmedComment = comments.trim();
+    if (!trimmedComment) {
+      setFbError('Please enter your feedback comment.');
+      return;
+    }
+    if (trimmedComment.length > 2000) {
+      setFbError('Feedback comment must not exceed 2000 characters.');
+      return;
+    }
+
     setFbSubmitting(true);
     try {
       if (!getCsrfToken()) {
         await fetchCsrfToken();
       }
-      const res = await submitFeedback({ rating, comments: comments.trim() });
+      const res = await submitFeedback({ rating, comment: trimmedComment });
       if (res.ok && res.data?.status === 'success') {
         setFbSuccess('Thank you for your feedback!');
         setRating(0);

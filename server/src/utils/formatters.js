@@ -100,9 +100,75 @@ function formatNotificationDate(dateValue) {
   return `${MONTH_ABBR[month - 1]} ${day}, ${year}`;
 }
 
+const COMPLETION_PROOF_SELECT_COLUMNS = `
+  pcp.proof_id AS pcp_proof_id,
+  pcp.collector_user_id AS pcp_collector_user_id,
+  pcp.collected_weight AS pcp_collected_weight,
+  pcp.photo_data_url AS pcp_photo_data_url,
+  pcp.signature_data_url AS pcp_signature_data_url,
+  pcp.gps_lat AS pcp_gps_lat,
+  pcp.gps_lng AS pcp_gps_lng,
+  pcp.gps_accuracy AS pcp_gps_accuracy,
+  pcp.remarks AS pcp_remarks,
+  pcp.captured_at AS pcp_captured_at
+`;
+
+function attachCompletionProof(row) {
+  if (!row || typeof row !== 'object') return row;
+  const {
+    pcp_proof_id,
+    pcp_collector_user_id,
+    pcp_collected_weight,
+    pcp_photo_data_url,
+    pcp_signature_data_url,
+    pcp_gps_lat,
+    pcp_gps_lng,
+    pcp_gps_accuracy,
+    pcp_remarks,
+    pcp_captured_at,
+    ...rest
+  } = row;
+
+  const hasGps =
+    pcp_gps_lat !== null &&
+    pcp_gps_lat !== undefined &&
+    pcp_gps_lng !== null &&
+    pcp_gps_lng !== undefined;
+
+  return {
+    ...rest,
+    completion_proof: pcp_proof_id
+      ? {
+          proof_id: Number(pcp_proof_id),
+          collector_user_id:
+            pcp_collector_user_id !== null && pcp_collector_user_id !== undefined
+              ? Number(pcp_collector_user_id)
+              : null,
+          collected_weight: Number(pcp_collected_weight),
+          photo_data_url: pcp_photo_data_url,
+          signature_data_url: pcp_signature_data_url || null,
+          gps: hasGps
+            ? {
+                lat: Number(pcp_gps_lat),
+                lng: Number(pcp_gps_lng),
+                accuracy:
+                  pcp_gps_accuracy !== null && pcp_gps_accuracy !== undefined
+                    ? Number(pcp_gps_accuracy)
+                    : null,
+              }
+            : null,
+          remarks: pcp_remarks || '',
+          captured_at: pcp_captured_at || null,
+        }
+      : null,
+  };
+}
+
 module.exports = {
   formatRequestId,
   formatInquiryId,
   formatNotificationStatus,
   formatNotificationDate,
+  COMPLETION_PROOF_SELECT_COLUMNS,
+  attachCompletionProof,
 };

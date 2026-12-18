@@ -27,12 +27,19 @@ const corsOptions = {
 
 if (env.nodeEnv !== 'production') {
   app.use(cors(corsOptions));
-} else if (process.env.CLIENT_ORIGIN) {
+} else if (process.env.CLIENT_ORIGIN || process.env.FRONTEND_URL) {
   app.use(cors(corsOptions));
 }
 
-// Body parsers
-app.use(express.json({ limit: '1mb' }));
+// Body parsers (allow up to 4mb only on collector completion proof upload)
+const defaultJsonParser = express.json({ limit: '1mb' });
+const proofJsonParser = express.json({ limit: '4mb' });
+app.use((req, res, next) => {
+  if (req.method === 'POST' && /^\/api\/collector\/pickups\/\d+\/complete$/.test(req.path)) {
+    return proofJsonParser(req, res, next);
+  }
+  return defaultJsonParser(req, res, next);
+});
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Session middleware (MySQL-backed, express-session + express-mysql-session)
