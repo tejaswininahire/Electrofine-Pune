@@ -10,6 +10,7 @@ const profileRoutes = require('./profile.routes');
 const collectorRoutes = require('./collector.routes');
 const managerRoutes = require('./manager.routes');
 const adminRoutes = require('./admin.routes');
+const inquiriesRoutes = require('./inquiries.routes');
 
 const router = express.Router();
 
@@ -61,5 +62,6 @@ router.use('/profile', profileRoutes);
 router.use('/collector', collectorRoutes);
 router.use('/manager', managerRoutes);
 router.use('/admin', adminRoutes);
+router.use('/inquiries', inquiriesRoutes);
 
 module.exports = router;

@@ -150,6 +150,9 @@ export function PublicLayout({ children }) {
             <NavLink to="/services" className={navClass} onClick={() => setMenuOpen(false)}>
               Services
             </NavLink>
+            <NavLink to="/gallery" className={navClass} onClick={() => setMenuOpen(false)}>
+              Gallery
+            </NavLink>
             <NavLink to="/contact" className={navClass} onClick={() => setMenuOpen(false)}>
               Contact
             </NavLink>
@@ -355,34 +358,22 @@ export function PublicLayout({ children }) {
             />
             <div className="pub-social-row">
               <a
-                href="https://facebook.com/Electrofine.Recycling"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Electrofine Facebook"
-                className="pub-social-btn"
-                style={{ background: '#1877f2' }}
-              >
-                f
-              </a>
-              <a
                 href="https://www.instagram.com/electrofine.recycling"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Electrofine Instagram"
                 className="pub-social-btn"
-                style={{ background: '#e1306c' }}
               >
-                IG
+                <img src="/assets/instagram.png" alt="Instagram" />
               </a>
               <a
-                href="https://x.com/E_Recycling_"
+                href="https://facebook.com/Electrofine.Recycling"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Electrofine X"
+                aria-label="Electrofine Facebook"
                 className="pub-social-btn"
-                style={{ background: '#000000' }}
               >
-                X
+                <img src="/assets/facebook.png" alt="Facebook" />
               </a>
               <a
                 href="https://www.youtube.com/@electrofinerecycling"
@@ -390,9 +381,17 @@ export function PublicLayout({ children }) {
                 rel="noreferrer"
                 aria-label="Electrofine YouTube"
                 className="pub-social-btn"
-                style={{ background: '#ff0000' }}
               >
-                YT
+                <img src="/assets/youtube.png" alt="YouTube" />
+              </a>
+              <a
+                href="https://www.linkedin.com"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Electrofine LinkedIn"
+                className="pub-social-btn"
+              >
+                <img src="/assets/linkedin.png" alt="LinkedIn" />
               </a>
             </div>
           </div>
@@ -422,7 +421,7 @@ export function PublicLayout({ children }) {
             <h4 className="pub-footer-heading">Reach Us</h4>
             <ul className="pub-footer-contact">
               <li>
-                At Vadgaon Budruk, Near Navale Bridge, Pune, Maharashtra 411041
+                JRRH+583, Khande Wasti, Pimpri Chinchwad New Twp Development Authority, Gavalinagar, Bhosari, Pimpri-Chinchwad, Maharashtra 411026
               </li>
               <li>
                 electrofinerecycling@gmail.com
@@ -440,11 +439,13 @@ export function PublicLayout({ children }) {
           <div className="pub-footer-col">
             <h4 className="pub-footer-heading">Location</h4>
             <iframe
-              title="Electrofine Recycling Location"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3784.5150035520455!2d73.82153940939307!3d18.460317182549034!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bc29538471a1005%3A0xa94e4852c482e2ce!2sElectrofine%20Recycling%20Pvt%20Ltd.!5e0!3m2!1sen!2sin!4v1771091724797!5m2!1sen!2sin"
+              title="PCMC E-waste Recycling & Hobby Center Location"
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d967019.4349010258!2d72.73011142778121!3d18.77944176880901!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bc2b90049f6ed4f%3A0x8edadd1018485f31!2sPCMC%20E-waste%20recycling%20and%20plastic%20Recyling%20%26%20Hobby%20Center!5e0!3m2!1sen!2sin!4v1796921862833!5m2!1sen!2sin"
               className="pub-footer-map"
+              style={{ border: 0 }}
+              allowFullScreen
               loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
+              referrerPolicy="strict-origin-when-cross-origin"
             />
           </div>
         </div>

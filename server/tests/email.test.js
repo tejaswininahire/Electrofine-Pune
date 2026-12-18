@@ -2,8 +2,10 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const nodemailer = require('nodemailer');
 
+const { validateStartupEnv } = require('../src/config/env');
 const {
   validateSmtpConfig,
+  createTransporter,
   verifySmtpConnection,
 } = require('../src/config/mailer');
 const {
@@ -95,7 +97,10 @@ describe('Phase 3 Stage 1 Email Infrastructure Tests', () => {
     assert.ok(!ver.html.includes('<script>'));
     assert.ok(ver.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
     assert.ok(ver.html.includes('http://localhost:5173/verify-email?token=test123'));
+    assert.ok(ver.html.includes('Security Notice'));
+    assert.ok(ver.html.includes('24 hours'));
     assert.ok(ver.text.includes('http://localhost:5173/verify-email?token=test123'));
+    assert.ok(ver.text.includes('Security Notice'));
 
     const rst = renderPasswordResetEmail({
       firstName: 'Riddhi & Co',
@@ -148,5 +153,72 @@ describe('Phase 3 Stage 1 Email Infrastructure Tests', () => {
 
     assert.deepEqual(result, { sent: false, errorCode: 'EMAIL_SEND_FAILED' });
     assert.equal(JSON.stringify(result).includes('secret_password_value'), false);
+  });
+
+  it('sendMailSafely handles SMTP connection timeouts and recipient rejections without false success', async () => {
+    const timeoutTransporter = {
+      sendMail: async () => {
+        const err = new Error('Connection timeout');
+        err.code = 'ETIMEDOUT';
+        err.command = 'CONN';
+        throw err;
+      },
+    };
+    const timeoutResult = await sendMailSafely(
+      { to: 'user@example.com', subject: 'Timeout Test', text: 'Body' },
+      {
+        transporter: timeoutTransporter,
+        smtpConfig: { from: 'no-reply@example.com', fromName: 'Electrofine' },
+      }
+    );
+    assert.deepEqual(timeoutResult, { sent: false, errorCode: 'EMAIL_SEND_FAILED' });
+
+    const rejectedTransporter = {
+      sendMail: async () => ({ accepted: [], rejected: ['user@example.com'], messageId: null }),
+    };
+    const rejectedResult = await sendMailSafely(
+      { to: 'user@example.com', subject: 'Rejected Test', text: 'Body' },
+      {
+        transporter: rejectedTransporter,
+        smtpConfig: { from: 'no-reply@example.com', fromName: 'Electrofine' },
+      }
+    );
+    assert.deepEqual(rejectedResult, { sent: false, errorCode: 'EMAIL_SEND_FAILED' });
+  });
+
+  it('createTransporter configures SMTP timeouts and TLS settings', () => {
+    const transporter = createTransporter({
+      host: 'smtp.example.com',
+      port: 587,
+      secure: false,
+      user: 'user@example.com',
+      pass: 'placeholder_pass',
+      from: 'no-reply@example.com',
+    });
+    assert.equal(transporter.options.connectionTimeout, 10000);
+    assert.equal(transporter.options.greetingTimeout, 10000);
+    assert.equal(transporter.options.socketTimeout, 15000);
+    assert.equal(transporter.options.requireTLS, true);
+  });
+
+  it('validateStartupEnv rejects localhost CLIENT_ORIGIN in production mode', () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevOrigin = process.env.CLIENT_ORIGIN;
+    try {
+      process.env.NODE_ENV = 'production';
+      process.env.CLIENT_ORIGIN = 'http://localhost:5173';
+      const badProd = validateStartupEnv();
+      assert.equal(badProd.valid, false);
+      assert.ok(badProd.errors.some((e) => e.includes('localhost')));
+
+      process.env.CLIENT_ORIGIN = 'https://electrofine.example.com';
+      const okProd = validateStartupEnv();
+      assert.equal(okProd.valid, true);
+    } finally {
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+      if (prevOrigin === undefined) delete process.env.CLIENT_ORIGIN;
+      else process.env.CLIENT_ORIGIN = prevOrigin;
+    }
   });
 });

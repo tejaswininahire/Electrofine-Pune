@@ -1,6 +1,17 @@
 const { pool } = require('../config/db');
 const { logActivity } = require('./activityLog.service');
 const { sendPickupScheduleEmail } = require('./email.service');
+const {
+  formatRequestId,
+  formatInquiryId,
+  formatNotificationStatus,
+  formatNotificationDate,
+  COMPLETION_PROOF_SELECT_COLUMNS,
+  attachCompletionProof,
+} = require('../utils/formatters');
+const { escapeLikePattern, parseStrictNumber } = require('../utils/validators');
+
+const ALLOWED_INQUIRY_STATUSES = ['new', 'contacted', 'closed'];
 
 const ALLOWED_STATUSES = [
   'pending',
@@ -16,32 +27,48 @@ const ALLOWED_STATUSES = [
 const TERMINAL_STATUSES = new Set(['completed', 'rejected', 'cancelled']);
 
 const SORT_MAP = Object.freeze({
-  date_desc: 'created_at DESC, request_id DESC',
-  date_asc: 'created_at ASC, request_id ASC',
-  scheduled_asc: 'scheduled_date IS NULL ASC, scheduled_date ASC, request_id DESC',
-  scheduled_desc: 'scheduled_date IS NULL ASC, scheduled_date DESC, request_id DESC',
-  qty_desc: 'quantity DESC, request_id DESC',
-  qty_asc: 'quantity ASC, request_id ASC',
-  name_asc: 'name ASC, request_id DESC',
+  date_desc: 'pr.created_at DESC, pr.request_id DESC',
+  date_asc: 'pr.created_at ASC, pr.request_id ASC',
+  scheduled_asc: 'pr.scheduled_date IS NULL ASC, pr.scheduled_date ASC, pr.request_id DESC',
+  scheduled_desc: 'pr.scheduled_date IS NULL ASC, pr.scheduled_date DESC, pr.request_id DESC',
+  qty_desc: 'pr.quantity DESC, pr.request_id DESC',
+  qty_asc: 'pr.quantity ASC, pr.request_id ASC',
+  name_asc: 'pr.name ASC, pr.request_id DESC',
 });
+
+function normalizeComparableDateTime(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} ${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`;
+  }
+  const trimmed = String(value).trim();
+  return trimmed || null;
+}
 
 async function getTimeSeriesData(period = 'day') {
   const normalized = String(period || 'day').trim().toLowerCase();
   const labels = [];
   const values = [];
   const map = new Map();
+  const now = new Date();
 
   if (normalized === 'month') {
+    const startUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1, 0, 0, 0);
     const [rows] = await pool.query(
-      `SELECT DATE_FORMAT(created_at, '%Y-%m') AS bucket, COUNT(*) AS cnt
+      `SELECT UNIX_TIMESTAMP(created_at) AS ts
        FROM pickup_requests
-       WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
-       GROUP BY bucket
-       ORDER BY bucket`
+       WHERE created_at >= FROM_UNIXTIME(?)`,
+      [Math.floor(startUtc / 1000)]
     );
-    for (const r of rows) map.set(r.bucket, Number(r.cnt || 0));
+    for (const r of rows) {
+      if (r.ts === null || r.ts === undefined) continue;
+      const d = new Date(Number(r.ts) * 1000);
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      map.set(key, (map.get(key) || 0) + 1);
+    }
 
-    const now = new Date();
     for (let i = 11; i >= 0; i -= 1) {
       const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
       const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
@@ -52,16 +79,21 @@ async function getTimeSeriesData(period = 'day') {
   }
 
   if (normalized === 'year') {
+    const startUtc = Date.UTC(now.getUTCFullYear() - 4, 0, 1, 0, 0, 0);
     const [rows] = await pool.query(
-      `SELECT YEAR(created_at) AS bucket, COUNT(*) AS cnt
+      `SELECT UNIX_TIMESTAMP(created_at) AS ts
        FROM pickup_requests
-       WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 5 YEAR)
-       GROUP BY bucket
-       ORDER BY bucket`
+       WHERE created_at >= FROM_UNIXTIME(?)`,
+      [Math.floor(startUtc / 1000)]
     );
-    for (const r of rows) map.set(String(r.bucket), Number(r.cnt || 0));
+    for (const r of rows) {
+      if (r.ts === null || r.ts === undefined) continue;
+      const d = new Date(Number(r.ts) * 1000);
+      const key = String(d.getUTCFullYear());
+      map.set(key, (map.get(key) || 0) + 1);
+    }
 
-    const currentYear = new Date().getUTCFullYear();
+    const currentYear = now.getUTCFullYear();
     for (let i = 4; i >= 0; i -= 1) {
       const y = String(currentYear - i);
       labels.push(y);
@@ -70,16 +102,20 @@ async function getTimeSeriesData(period = 'day') {
     return { period: 'year', labels, values };
   }
 
+  const startUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29, 0, 0, 0);
   const [rows] = await pool.query(
-    `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS bucket, COUNT(*) AS cnt
+    `SELECT UNIX_TIMESTAMP(created_at) AS ts
      FROM pickup_requests
-     WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-     GROUP BY bucket
-     ORDER BY bucket`
+     WHERE created_at >= FROM_UNIXTIME(?)`,
+    [Math.floor(startUtc / 1000)]
   );
-  for (const r of rows) map.set(r.bucket, Number(r.cnt || 0));
+  for (const r of rows) {
+    if (r.ts === null || r.ts === undefined) continue;
+    const d = new Date(Number(r.ts) * 1000);
+    const key = d.toISOString().slice(0, 10);
+    map.set(key, (map.get(key) || 0) + 1);
+  }
 
-  const now = new Date();
   for (let i = 29; i >= 0; i -= 1) {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
     const key = d.toISOString().slice(0, 10);
@@ -140,7 +176,7 @@ async function getManagerDashboard({ period = 'day' } = {}) {
        COUNT(*) AS total_pickups,
        COALESCE(SUM(CASE WHEN LOWER(status) = 'pending' THEN 1 ELSE 0 END), 0) AS pending_pickups,
        COALESCE(SUM(CASE WHEN LOWER(status) = 'completed' THEN 1 ELSE 0 END), 0) AS completed_pickups,
-       COALESCE(SUM(quantity), 0) AS total_waste,
+       COALESCE(SUM(CASE WHEN LOWER(status) NOT IN ('rejected', 'cancelled') THEN quantity ELSE 0 END), 0) AS total_waste,
        COALESCE(SUM(CASE WHEN created_at >= DATE_FORMAT(NOW(), '%Y-%m-01') THEN 1 ELSE 0 END), 0) AS this_month,
        COALESCE(SUM(CASE WHEN created_at >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01')
                           AND created_at < DATE_FORMAT(NOW(), '%Y-%m-01') THEN 1 ELSE 0 END), 0) AS last_month
@@ -159,11 +195,13 @@ async function getManagerDashboard({ period = 'day' } = {}) {
   );
 
   const [recentRequests] = await pool.query(
-    `SELECT request_id, user_id, name, email, phone, waste_type, quantity, address, status,
-            scheduled_date, completed_date, assigned_to, assigned_collector_id,
-            driver_name, vehicle_number, admin_notes, created_at, updated_at
-     FROM pickup_requests
-     ORDER BY created_at DESC, request_id DESC
+    `SELECT pr.request_id, pr.user_id, pr.name, pr.email, pr.phone, pr.waste_type, pr.quantity, pr.address, pr.status,
+            pr.scheduled_date, pr.completed_date, pr.assigned_to, pr.assigned_collector_id,
+            pr.driver_name, pr.vehicle_number, pr.admin_notes, pr.created_at, pr.updated_at,
+            ${COMPLETION_PROOF_SELECT_COLUMNS}
+     FROM pickup_requests pr
+     LEFT JOIN pickup_completion_proofs pcp ON pcp.request_id = pr.request_id
+     ORDER BY pr.created_at DESC, pr.request_id DESC
      LIMIT 5`
   );
 
@@ -187,7 +225,7 @@ async function getManagerDashboard({ period = 'day' } = {}) {
       labels: materialRows.map((r) => r.wt),
       values: materialRows.map((r) => Number(r.cnt || 0)),
     },
-    recent_requests: recentRequests,
+    recent_requests: recentRequests.map(attachCompletionProof),
     feedback_summary: {
       total: feedbackSummary.pagination.total,
       avg_rating: feedbackSummary.avg_rating,
@@ -249,25 +287,25 @@ async function listManagerRequests({
 
   const normalizedStatus = String(status || 'all').trim().toLowerCase();
   if (normalizedStatus && normalizedStatus !== 'all') {
-    conditions.push('LOWER(status) = ?');
+    conditions.push('LOWER(pr.status) = ?');
     params.push(normalizedStatus);
   }
 
   const trimmedSearch = String(search || '').trim();
   if (trimmedSearch) {
     conditions.push(
-      '(name LIKE ? OR waste_type LIKE ? OR address LIKE ? OR CAST(request_id AS CHAR) LIKE ?)'
+      '(pr.name LIKE ? OR pr.waste_type LIKE ? OR pr.address LIKE ? OR CAST(pr.request_id AS CHAR) LIKE ?)'
     );
-    const pattern = `%${trimmedSearch}%`;
+    const pattern = `%${escapeLikePattern(trimmedSearch)}%`;
     params.push(pattern, pattern, pattern, pattern);
   }
 
   if (dateFrom) {
-    conditions.push('DATE(created_at) >= ?');
+    conditions.push('DATE(pr.created_at) >= ?');
     params.push(dateFrom);
   }
   if (dateTo) {
-    conditions.push('DATE(created_at) <= ?');
+    conditions.push('DATE(pr.created_at) <= ?');
     params.push(dateTo);
   }
 
@@ -275,16 +313,18 @@ async function listManagerRequests({
   const orderClause = SORT_MAP[sort] || SORT_MAP.date_desc;
 
   const [[countRow]] = await pool.query(
-    `SELECT COUNT(*) AS total FROM pickup_requests ${whereClause}`,
+    `SELECT COUNT(*) AS total FROM pickup_requests pr ${whereClause}`,
     params
   );
   const total = Number(countRow.total || 0);
 
   const [requests] = await pool.query(
-    `SELECT request_id, user_id, name, email, phone, waste_type, quantity, address, status,
-            scheduled_date, completed_date, assigned_to, assigned_collector_id,
-            driver_name, vehicle_number, admin_notes, created_at, updated_at
-     FROM pickup_requests
+    `SELECT pr.request_id, pr.user_id, pr.name, pr.email, pr.phone, pr.waste_type, pr.quantity, pr.address, pr.status,
+            pr.scheduled_date, pr.completed_date, pr.assigned_to, pr.assigned_collector_id,
+            pr.driver_name, pr.vehicle_number, pr.admin_notes, pr.created_at, pr.updated_at,
+            ${COMPLETION_PROOF_SELECT_COLUMNS}
+     FROM pickup_requests pr
+     LEFT JOIN pickup_completion_proofs pcp ON pcp.request_id = pr.request_id
      ${whereClause}
      ORDER BY ${orderClause}
      LIMIT ? OFFSET ?`,
@@ -292,7 +332,7 @@ async function listManagerRequests({
   );
 
   return {
-    requests,
+    requests: requests.map(attachCompletionProof),
     pagination: {
       total,
       page: safePage,
@@ -336,38 +376,46 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
       return { ok: false, statusCode: 400, message: 'Invalid pickup status.' };
     }
 
-    if (TERMINAL_STATUSES.has(currentStatus) && nextStatus !== currentStatus) {
+    if (TERMINAL_STATUSES.has(currentStatus)) {
       await connection.rollback();
       return {
         ok: false,
         statusCode: 400,
-        message: `Cannot change status from terminal state '${currentStatus}'.`,
+        message: `Cannot modify a pickup request in terminal state '${currentStatus}'.`,
       };
     }
 
-    if (currentStatus === 'in_transit' && nextStatus === 'pending') {
+    if (currentStatus === 'pending' && nextStatus === 'completed') {
       await connection.rollback();
       return {
         ok: false,
         statusCode: 400,
-        message: "Cannot revert an 'in_transit' pickup back to 'pending'.",
+        message: "Cannot mark a 'pending' request as 'completed' without scheduling/assignment.",
+      };
+    }
+
+    if (
+      currentStatus === 'in_transit' &&
+      ['pending', 'accepted', 'scheduled', 'assigned'].includes(nextStatus)
+    ) {
+      await connection.rollback();
+      return {
+        ok: false,
+        statusCode: 400,
+        message: `Cannot revert an 'in_transit' pickup back to '${nextStatus}'.`,
       };
     }
 
     let nextCollectorId = existing.assigned_collector_id;
     let nextAssignedTo = existing.assigned_to;
-    let invalidateQr = false;
 
     if (Object.prototype.hasOwnProperty.call(updates, 'assigned_collector_id')) {
       const incomingId = updates.assigned_collector_id;
       if (incomingId === null || incomingId === '') {
-        if (existing.assigned_collector_id !== null) {
-          invalidateQr = true;
-        }
         nextCollectorId = null;
         nextAssignedTo = null;
       } else {
-        const collectorIdNum = Number(incomingId);
+        const collectorIdNum = parseStrictNumber(incomingId);
         if (!Number.isInteger(collectorIdNum) || collectorIdNum <= 0) {
           await connection.rollback();
           return { ok: false, statusCode: 400, message: 'Invalid collector ID.' };
@@ -400,14 +448,32 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
           };
         }
 
-        if (Number(existing.assigned_collector_id || 0) !== collectorIdNum) {
-          invalidateQr = true;
-        }
         nextCollectorId = collector.user_id;
         nextAssignedTo =
           `${collector.first_name || ''} ${collector.last_name || ''}`.trim() ||
           collector.email;
       }
+    }
+
+    if (nextStatus === 'assigned' && nextCollectorId === null) {
+      await connection.rollback();
+      return {
+        ok: false,
+        statusCode: 400,
+        message: "Collector must be selected when setting status to 'assigned'.",
+      };
+    }
+
+    if (
+      (currentStatus === 'in_transit' || nextStatus === 'in_transit') &&
+      nextCollectorId === null
+    ) {
+      await connection.rollback();
+      return {
+        ok: false,
+        statusCode: 400,
+        message: "Cannot unassign collector while pickup is 'in_transit'.",
+      };
     }
 
     const nextScheduledDate = Object.prototype.hasOwnProperty.call(updates, 'scheduled_date')
@@ -426,10 +492,37 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
       ? updates.admin_notes
       : existing.admin_notes;
 
+    const hasChanges =
+      nextStatus !== currentStatus ||
+      (nextCollectorId ?? null) !== (existing.assigned_collector_id ?? null) ||
+      (nextDriverName ?? null) !== (existing.driver_name ?? null) ||
+      (nextVehicleNumber ?? null) !== (existing.vehicle_number ?? null) ||
+      (nextAdminNotes ?? null) !== (existing.admin_notes ?? null) ||
+      normalizeComparableDateTime(nextScheduledDate) !==
+        normalizeComparableDateTime(existing.scheduled_date);
+
+    if (!hasChanges) {
+      const [[unchangedRow]] = await connection.query(
+        `SELECT pr.request_id, pr.user_id, pr.name, pr.email, pr.phone, pr.waste_type, pr.quantity, pr.address, pr.status,
+                pr.scheduled_date, pr.completed_date, pr.assigned_to, pr.assigned_collector_id,
+                pr.driver_name, pr.vehicle_number, pr.admin_notes, pr.created_at, pr.updated_at,
+                ${COMPLETION_PROOF_SELECT_COLUMNS}
+         FROM pickup_requests pr
+         LEFT JOIN pickup_completion_proofs pcp ON pcp.request_id = pr.request_id
+         WHERE pr.request_id = ?
+         LIMIT 1`,
+        [requestId]
+      );
+      await connection.commit();
+      return {
+        ok: true,
+        request: attachCompletionProof(unchangedRow),
+        emailSent: false,
+      };
+    }
+
     const completedExpr =
       nextStatus === 'completed' && currentStatus !== 'completed' ? 'NOW()' : 'completed_date';
-    const qrHashExpr = invalidateQr ? 'NULL' : 'qr_token_hash';
-    const qrExpiresExpr = invalidateQr ? 'NULL' : 'qr_token_expires';
 
     await connection.query(
       `UPDATE pickup_requests
@@ -441,8 +534,6 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
            driver_name = ?,
            vehicle_number = ?,
            admin_notes = ?,
-           qr_token_hash = ${qrHashExpr},
-           qr_token_expires = ${qrExpiresExpr},
            updated_at = NOW()
        WHERE request_id = ?`,
       [
@@ -458,11 +549,15 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
     );
 
     if (existing.user_id) {
-      const title = `Pickup request #${requestId} updated: ${nextStatus}`;
+      const formattedRequestId = formatRequestId(requestId);
+      const formattedStatus = formatNotificationStatus(nextStatus);
+      const title = `Pickup request ${formattedRequestId} updated: ${formattedStatus}`;
       const parts = [
-        `Your pickup request for ${existing.waste_type || 'e-waste'} (${existing.quantity ?? 0} kg) is now '${nextStatus}'.`,
+        `Your pickup request for ${existing.waste_type || 'e-waste'} (${existing.quantity ?? 0} kg) is now ${formattedStatus}.`,
       ];
-      if (nextScheduledDate) parts.push(`Scheduled: ${nextScheduledDate}.`);
+      if (nextScheduledDate) {
+        parts.push(`Scheduled: ${formatNotificationDate(nextScheduledDate)}.`);
+      }
       if (nextDriverName) parts.push(`Driver: ${nextDriverName}.`);
       if (nextVehicleNumber) parts.push(`Vehicle: ${nextVehicleNumber}.`);
 
@@ -474,24 +569,44 @@ async function updateManagerRequest(managerUser, requestId, updates, ipAddress, 
       );
     }
 
+    if (
+      nextCollectorId &&
+      Number(nextCollectorId) !== Number(existing.assigned_collector_id || 0)
+    ) {
+      const formattedRequestId = formatRequestId(requestId);
+      await connection.query(
+        `INSERT INTO notifications (
+           recipient_user_id, title, message, type, is_read, is_for_admin, related_type, related_id, created_at
+         ) VALUES (?, ?, ?, 'pickup_request', 0, 0, 'pickup_request', ?, NOW())`,
+        [
+          nextCollectorId,
+          `New pickup assigned: ${formattedRequestId}`,
+          `You have been assigned pickup ${formattedRequestId} (${existing.waste_type || 'e-waste'}, ${existing.quantity ?? 0} kg) at ${existing.address || 'scheduled address'}.`,
+          requestId,
+        ]
+      );
+    }
+
     await activityLogger(
       managerUser,
       'manager_update',
-      `Updated pickup request #${requestId} status to ${nextStatus}${invalidateQr ? ' (collector changed, QR cleared)' : ''}`,
+      `Updated pickup request #${requestId} status to ${nextStatus}`,
       ipAddress,
       connection
     );
 
     const [[freshRow]] = await connection.query(
-      `SELECT request_id, user_id, name, email, phone, waste_type, quantity, address, status,
-              scheduled_date, completed_date, assigned_to, assigned_collector_id,
-              driver_name, vehicle_number, admin_notes, created_at, updated_at
-       FROM pickup_requests
-       WHERE request_id = ?
+      `SELECT pr.request_id, pr.user_id, pr.name, pr.email, pr.phone, pr.waste_type, pr.quantity, pr.address, pr.status,
+              pr.scheduled_date, pr.completed_date, pr.assigned_to, pr.assigned_collector_id,
+              pr.driver_name, pr.vehicle_number, pr.admin_notes, pr.created_at, pr.updated_at,
+              ${COMPLETION_PROOF_SELECT_COLUMNS}
+       FROM pickup_requests pr
+       LEFT JOIN pickup_completion_proofs pcp ON pcp.request_id = pr.request_id
+       WHERE pr.request_id = ?
        LIMIT 1`,
       [requestId]
     );
-    updatedRow = freshRow;
+    updatedRow = attachCompletionProof(freshRow);
 
     await connection.commit();
   } catch (err) {
@@ -540,6 +655,14 @@ async function resendManagerScheduleEmail(
   }
 
   const request = rows[0];
+  const currentStatus = String(request.status || '').trim().toLowerCase();
+  if (TERMINAL_STATUSES.has(currentStatus)) {
+    return {
+      ok: false,
+      statusCode: 400,
+      message: `Cannot send schedule email for ${currentStatus} requests.`,
+    };
+  }
   if (!request.email || !String(request.email).includes('@')) {
     return { ok: false, statusCode: 400, message: 'Request has no valid customer email.' };
   }
@@ -569,7 +692,7 @@ async function resendManagerScheduleEmail(
          ) VALUES (?, ?, ?, 'pickup_request', 0, 0, 'pickup_request', ?, NOW())`,
         [
           request.user_id,
-          `Pickup request #${requestId} schedule notice`,
+          `Pickup request ${formatRequestId(requestId)} schedule notice`,
           `Schedule details for your ${request.waste_type || 'e-waste'} (${request.quantity ?? 0} kg) pickup were sent to your email.`,
           requestId,
         ]
@@ -595,8 +718,222 @@ async function resendManagerScheduleEmail(
   return { ok: true, request_id: requestId };
 }
 
+async function listManagerInquiries(
+  { page = 1, perPage = 20, status = 'all', search = '', inquiryId = null } = {},
+  deps = {}
+) {
+  const queryFn = typeof deps.queryFn === 'function' ? deps.queryFn : pool.query.bind(pool);
+  const safePage = Math.max(1, Number(page) || 1);
+  const safePerPage = Math.max(5, Math.min(100, Number(perPage) || 20));
+  const offset = (safePage - 1) * safePerPage;
+
+  const whereClauses = [];
+  const params = [];
+
+  if (inquiryId) {
+    whereClauses.push('pi.inquiry_id = ?');
+    params.push(Number(inquiryId));
+  }
+
+  if (status && status !== 'all') {
+    whereClauses.push('pi.status = ?');
+    params.push(status);
+  }
+
+  const trimmedSearch = String(search || '').trim();
+  if (trimmedSearch) {
+    const like = `%${escapeLikePattern(trimmedSearch)}%`;
+    whereClauses.push(
+      '(pi.full_name LIKE ? OR pi.phone LIKE ? OR COALESCE(pi.email, \'\') LIKE ? OR pi.waste_type LIKE ? OR pi.message LIKE ?)'
+    );
+    params.push(like, like, like, like, like);
+  }
+
+  const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+  const [[summaryRow]] = await queryFn(
+    `SELECT
+       COUNT(*) AS total_count,
+       SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS new_count,
+       SUM(CASE WHEN status = 'contacted' THEN 1 ELSE 0 END) AS contacted_count,
+       SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS closed_count
+     FROM public_inquiries`
+  );
+
+  const [[countRow]] = await queryFn(
+    `SELECT COUNT(*) AS total
+     FROM public_inquiries pi
+     ${whereSql}`,
+    params
+  );
+
+  const total = Number(countRow?.total || 0);
+
+  const [inquiries] = await queryFn(
+    `SELECT
+       pi.inquiry_id,
+       pi.full_name,
+       pi.phone,
+       pi.email,
+       pi.address,
+       pi.waste_type,
+       pi.message,
+       pi.status,
+       pi.updated_by,
+       pi.updated_at,
+       pi.created_at,
+       NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') AS updated_by_name,
+       u.user_type AS updated_by_role
+     FROM public_inquiries pi
+     LEFT JOIN users u ON u.user_id = pi.updated_by
+     ${whereSql}
+     ORDER BY pi.created_at DESC, pi.inquiry_id DESC
+     LIMIT ? OFFSET ?`,
+    [...params, safePerPage, offset]
+  );
+
+  return {
+    inquiries,
+    summary: {
+      all: Number(summaryRow?.total_count || 0),
+      new: Number(summaryRow?.new_count || 0),
+      contacted: Number(summaryRow?.contacted_count || 0),
+      closed: Number(summaryRow?.closed_count || 0),
+    },
+    pagination: {
+      total,
+      page: safePage,
+      per_page: safePerPage,
+      total_pages: total > 0 ? Math.ceil(total / safePerPage) : 0,
+    },
+  };
+}
+
+async function updateManagerInquiryStatus(inquiryId, nextStatus, managerUser, ipAddress, deps = {}) {
+  const activityLogger =
+    typeof deps.activityLogger === 'function' ? deps.activityLogger : logActivity;
+
+  if (typeof deps.queryFn === 'function') {
+    const queryFn = deps.queryFn;
+    const [[existing]] = await queryFn(
+      'SELECT inquiry_id, status FROM public_inquiries WHERE inquiry_id = ? LIMIT 1',
+      [inquiryId]
+    );
+    if (!existing) {
+      return { ok: false, statusCode: 404, message: 'Public inquiry not found.' };
+    }
+    if (String(existing.status || '').toLowerCase() === 'closed' && nextStatus !== 'closed') {
+      return { ok: false, statusCode: 400, message: 'Closed inquiries cannot be reopened.' };
+    }
+
+    await queryFn(
+      `UPDATE public_inquiries
+       SET status = ?, updated_by = ?, updated_at = NOW()
+       WHERE inquiry_id = ?`,
+      [nextStatus, managerUser.user_id, inquiryId]
+    );
+
+    await activityLogger(
+      managerUser,
+      'manager_update_inquiry',
+      `Updated public inquiry ${formatInquiryId(inquiryId)} status from '${existing.status}' to '${nextStatus}'`,
+      ipAddress,
+      null
+    );
+
+    const [[updated]] = await queryFn(
+      `SELECT
+         pi.inquiry_id,
+         pi.full_name,
+         pi.phone,
+         pi.email,
+         pi.address,
+         pi.waste_type,
+         pi.message,
+         pi.status,
+         pi.updated_by,
+         pi.updated_at,
+         pi.created_at,
+         NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') AS updated_by_name,
+         u.user_type AS updated_by_role
+       FROM public_inquiries pi
+       LEFT JOIN users u ON u.user_id = pi.updated_by
+       WHERE pi.inquiry_id = ?
+       LIMIT 1`,
+      [inquiryId]
+    );
+
+    return { ok: true, inquiry: updated };
+  }
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const [[existing]] = await connection.query(
+      'SELECT inquiry_id, status FROM public_inquiries WHERE inquiry_id = ? LIMIT 1 FOR UPDATE',
+      [inquiryId]
+    );
+    if (!existing) {
+      await connection.rollback();
+      return { ok: false, statusCode: 404, message: 'Public inquiry not found.' };
+    }
+    if (String(existing.status || '').toLowerCase() === 'closed' && nextStatus !== 'closed') {
+      await connection.rollback();
+      return { ok: false, statusCode: 400, message: 'Closed inquiries cannot be reopened.' };
+    }
+
+    await connection.query(
+      `UPDATE public_inquiries
+       SET status = ?, updated_by = ?, updated_at = NOW()
+       WHERE inquiry_id = ?`,
+      [nextStatus, managerUser.user_id, inquiryId]
+    );
+
+    await activityLogger(
+      managerUser,
+      'manager_update_inquiry',
+      `Updated public inquiry ${formatInquiryId(inquiryId)} status from '${existing.status}' to '${nextStatus}'`,
+      ipAddress,
+      connection
+    );
+
+    await connection.commit();
+  } catch (err) {
+    await connection.rollback();
+    throw err;
+  } finally {
+    connection.release();
+  }
+
+  const [[updated]] = await pool.query(
+    `SELECT
+       pi.inquiry_id,
+       pi.full_name,
+       pi.phone,
+       pi.email,
+       pi.address,
+       pi.waste_type,
+       pi.message,
+       pi.status,
+       pi.updated_by,
+       pi.updated_at,
+       pi.created_at,
+       NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') AS updated_by_name,
+       u.user_type AS updated_by_role
+     FROM public_inquiries pi
+     LEFT JOIN users u ON u.user_id = pi.updated_by
+     WHERE pi.inquiry_id = ?
+     LIMIT 1`,
+    [inquiryId]
+  );
+
+  return { ok: true, inquiry: updated };
+}
+
 module.exports = {
   ALLOWED_STATUSES,
+  ALLOWED_INQUIRY_STATUSES,
   SORT_MAP,
   getManagerDashboard,
   listActiveCollectors,
@@ -604,4 +941,6 @@ module.exports = {
   updateManagerRequest,
   resendManagerScheduleEmail,
   getFeedbackSummary,
+  listManagerInquiries,
+  updateManagerInquiryStatus,
 };

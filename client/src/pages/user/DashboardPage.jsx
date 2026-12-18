@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { fetchUserDashboard } from '../../api/customer.api';
 import { CustomerLayout } from '../../components/layout/CustomerLayout';
 import { useAuth } from '../../hooks/useAuth';
+import { formatRequestId } from '../../utils/formatters';
 
 function formatStatusLabel(status) {
   return String(status || 'pending')
@@ -167,7 +168,7 @@ export function DashboardPage() {
               </strong>
             </article>
             <article className="kpi-card">
-              <span className="kpi-label">Estimated CO2 Saved</span>
+              <span className="kpi-label">Estimated CO₂ Saved</span>
               <strong className="kpi-value" data-testid="kpi-co2">
                 {Number(stats?.co2_saved ?? 0).toFixed(2)} kg
               </strong>
@@ -208,7 +209,7 @@ export function DashboardPage() {
                       const statusKey = String(req.status || 'pending').toLowerCase();
                       return (
                         <tr key={req.request_id}>
-                          <td>#{req.request_id}</td>
+                          <td>{formatRequestId(req.request_id)}</td>
                           <td>{req.waste_type || '—'}</td>
                           <td>{Number(req.quantity || 0).toFixed(2)} kg</td>
                           <td>

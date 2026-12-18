@@ -74,6 +74,9 @@ export function SuperadminLayout({ title, subtitle, unreadCountOverride, childre
             <NavLink to="/superadmin/requests" className={navLinkClass}>
               Manage Requests
             </NavLink>
+            <NavLink to="/superadmin/inquiries" className={navLinkClass}>
+              Inquiries
+            </NavLink>
             <NavLink to="/superadmin/feedback" className={navLinkClass}>
               Feedback
             </NavLink>

@@ -19,21 +19,9 @@ export function updateCollectorPickupStatus(requestId, status) {
   });
 }
 
-export function generateCollectorPickupQr(requestId) {
-  return apiRequest(`/collector/pickups/${requestId}/qr`, {
+export function completeCollectorPickup(requestId, proofPayload) {
+  return apiRequest(`/collector/pickups/${requestId}/complete`, {
     method: 'POST',
-  });
-}
-
-export function revokeCollectorPickupQr(requestId) {
-  return apiRequest(`/collector/pickups/${requestId}/qr`, {
-    method: 'DELETE',
-  });
-}
-
-export function verifyCollectorQr(token) {
-  return apiRequest('/collector/qr/verify', {
-    method: 'POST',
-    body: JSON.stringify({ token }),
+    body: JSON.stringify(proofPayload),
   });
 }

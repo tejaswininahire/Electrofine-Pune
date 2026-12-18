@@ -1,6 +1,19 @@
 const { createPickupRequest, getUserPickupRequests } = require('../services/request.service');
+const { parseStrictNumber } = require('../utils/validators');
 
 const PHONE_REGEX = /^[0-9+\-\s()]{7,20}$/;
+const ALLOWED_MINE_STATUSES = new Set([
+  'all',
+  'assigned',
+  'in_progress',
+  'pending',
+  'accepted',
+  'scheduled',
+  'in_transit',
+  'completed',
+  'rejected',
+  'cancelled',
+]);
 
 async function createRequest(req, res, next) {
   try {
@@ -12,7 +25,7 @@ async function createRequest(req, res, next) {
           ? body.type
           : '';
     const waste_type = rawType.trim();
-    const quantityNum = Number(body.quantity);
+    const quantityNum = parseStrictNumber(body.quantity);
     const address = typeof body.address === 'string' ? body.address.trim() : '';
     const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
 
@@ -62,8 +75,15 @@ async function createRequest(req, res, next) {
 
 async function getMyRequests(req, res, next) {
   try {
-    const status = typeof req.query?.status === 'string' ? req.query.status : 'all';
-    const search = typeof req.query?.search === 'string' ? req.query.search : '';
+    const rawStatus = typeof req.query?.status === 'string' ? req.query.status.trim().toLowerCase() : 'all';
+    const status = rawStatus || 'all';
+    if (!ALLOWED_MINE_STATUSES.has(status)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid status filter.',
+      });
+    }
+    const search = typeof req.query?.search === 'string' ? req.query.search.slice(0, 100) : '';
 
     const data = await getUserPickupRequests(req.user.user_id, { status, search });
     return res.status(200).json({

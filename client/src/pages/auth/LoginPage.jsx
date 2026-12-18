@@ -15,6 +15,8 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [errorCode, setErrorCode] = useState('');
+  const [pendingMobileChallenge, setPendingMobileChallenge] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (isLoading) {
@@ -37,6 +39,8 @@ export function LoginPage() {
     e.preventDefault();
     if (submitting) return;
     setErrorMessage('');
+    setErrorCode('');
+    setPendingMobileChallenge(null);
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
@@ -56,6 +60,13 @@ export function LoginPage() {
         navigate(getDefaultRouteForRole(result.user.user_type), { replace: true });
       } else {
         setErrorMessage(result.message || 'Invalid email or password.');
+        setErrorCode(result.code || '');
+        if (result.mobile_verification?.challenge_token) {
+          setPendingMobileChallenge({
+            ...result.mobile_verification,
+            email: trimmedEmail,
+          });
+        }
       }
     } catch {
       setErrorMessage('Unable to connect to the server. Please try again.');
@@ -85,7 +96,40 @@ export function LoginPage() {
 
         {errorMessage && (
           <div className="alert-error" role="alert">
-            {errorMessage}
+            <span>{errorMessage}</span>
+            {pendingMobileChallenge?.challenge_token && (
+              <div style={{ marginTop: '8px', fontSize: '0.9rem' }}>
+                <Link
+                  to="/verify-mobile"
+                  state={{
+                    challengeToken: pendingMobileChallenge.challenge_token,
+                    maskedPhone: pendingMobileChallenge.masked_phone,
+                    phoneE164: pendingMobileChallenge.phone_e164,
+                    emailVerified: Boolean(pendingMobileChallenge.email_verified),
+                    registeredEmail: pendingMobileChallenge.email,
+                  }}
+                  className="text-link"
+                >
+                  Verify Mobile Number Now ({pendingMobileChallenge.masked_phone})
+                </Link>
+              </div>
+            )}
+            {(errorCode === 'EMAIL_NOT_VERIFIED' ||
+              errorCode === 'VERIFICATION_REQUIRED' ||
+              errorMessage.toLowerCase().includes('not verified')) && (
+              <div style={{ marginTop: '6px', fontSize: '0.88rem' }}>
+                <Link
+                  to={
+                    email.trim()
+                      ? `/resend-verification?email=${encodeURIComponent(email.trim().toLowerCase())}`
+                      : '/resend-verification'
+                  }
+                  className="text-link"
+                >
+                  Resend Verification Email
+                </Link>
+              </div>
+            )}
           </div>
         )}
 

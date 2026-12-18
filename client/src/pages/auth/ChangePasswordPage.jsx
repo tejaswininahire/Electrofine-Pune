@@ -9,6 +9,7 @@ function isStrongPassword(password) {
   return (
     typeof password === 'string' &&
     password.length >= 8 &&
+    new TextEncoder().encode(password).length <= 72 &&
     /[A-Z]/.test(password) &&
     /[a-z]/.test(password) &&
     /[0-9]/.test(password) &&
@@ -45,7 +46,7 @@ export function ChangePasswordPage() {
 
     if (!isStrongPassword(newPassword)) {
       errors.newPassword =
-        'New password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.';
+        'New password must be 8+ characters (max 72 bytes) with uppercase, lowercase, a number, and a special character.';
     } else if (currentPassword && newPassword === currentPassword) {
       errors.newPassword = 'New password must be different from your current password.';
     }

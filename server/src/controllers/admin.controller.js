@@ -6,8 +6,8 @@ const {
   createStaffAccount,
   resendStaffSetupInvite,
 } = require('../services/admin.service');
+const { isValidCalendarDate } = require('../utils/validators');
 
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[0-9+\-\s()]{7,20}$/;
 
@@ -40,10 +40,10 @@ async function getActivityLogs(req, res, next) {
     const dateFrom = typeof req.query?.date_from === 'string' ? req.query.date_from.trim() : '';
     const dateTo = typeof req.query?.date_to === 'string' ? req.query.date_to.trim() : '';
 
-    if (dateFrom && !DATE_REGEX.test(dateFrom)) {
+    if (dateFrom && !isValidCalendarDate(dateFrom)) {
       return res.status(400).json({ status: 'error', message: 'Invalid date_from format (YYYY-MM-DD).' });
     }
-    if (dateTo && !DATE_REGEX.test(dateTo)) {
+    if (dateTo && !isValidCalendarDate(dateTo)) {
       return res.status(400).json({ status: 'error', message: 'Invalid date_to format (YYYY-MM-DD).' });
     }
     if (dateFrom && dateTo && dateFrom > dateTo) {

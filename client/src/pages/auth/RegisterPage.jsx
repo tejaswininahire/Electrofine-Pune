@@ -1,11 +1,17 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { fetchCsrfToken, registerRequest } from '../../api/auth.api';
 import { getCsrfToken } from '../../api/client';
 import { useAuth } from '../../hooks/useAuth';
+import { normalizePhoneToE164 } from '../../utils/phone';
 import { getDefaultRouteForRole } from '../../utils/roles';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^[0-9+\-\s()]{7,20}$/;
+
+function getUtf8ByteLength(value) {
+  return new TextEncoder().encode(String(value || '')).length;
+}
 
 function validateForm(values) {
   const errors = {};
@@ -34,8 +40,13 @@ function validateForm(values) {
 
   if (!phone) {
     errors.phone = 'Phone number is required.';
-  } else if (phone.length > 20) {
-    errors.phone = 'Phone number must be 20 characters or fewer.';
+  } else if (userType === 'individual') {
+    if (!normalizePhoneToE164(phone)) {
+      errors.phone =
+        'Please enter a valid 10-digit mobile number or international format (e.g. +919876543210).';
+    }
+  } else if (!PHONE_REGEX.test(phone)) {
+    errors.phone = 'Please enter a valid phone number (7–20 digits or phone symbols).';
   }
 
   if (userType !== 'individual' && userType !== 'business') {
@@ -52,6 +63,8 @@ function validateForm(values) {
   ) {
     errors.password =
       'Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.';
+  } else if (getUtf8ByteLength(password) > 72) {
+    errors.password = 'Password must not exceed 72 UTF-8 bytes.';
   }
 
   if (!confirmPassword) {
@@ -69,6 +82,7 @@ function validateForm(values) {
 
 export function RegisterPage() {
   const { isLoading, isAuthenticated, user } = useAuth();
+  const navigate = useNavigate();
 
   const [form, setForm] = useState({
     first_name: '',
@@ -83,6 +97,8 @@ export function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [deliveryWarning, setDeliveryWarning] = useState('');
+  const [lastRegisteredEmail, setLastRegisteredEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -122,6 +138,8 @@ export function RegisterPage() {
 
     setServerError('');
     setSuccessMessage('');
+    setDeliveryWarning('');
+    setLastRegisteredEmail('');
 
     const errors = validateForm(form);
     if (Object.keys(errors).length > 0) {
@@ -137,10 +155,11 @@ export function RegisterPage() {
         await fetchCsrfToken();
       }
 
+      const submittedEmail = form.email.trim().toLowerCase();
       const res = await registerRequest({
         first_name: form.first_name.trim(),
         last_name: form.last_name.trim(),
-        email: form.email.trim().toLowerCase(),
+        email: submittedEmail,
         phone: form.phone.trim(),
         user_type: form.user_type,
         password: form.password,
@@ -148,7 +167,51 @@ export function RegisterPage() {
         terms: form.terms,
       });
 
-      if (res.ok && res.data?.status === 'success') {
+      const isDeliveryWarning =
+        res.status === 202 ||
+        res.data?.status === 'warning' ||
+        res.data?.email_dispatched === false;
+      const mobileVerif = res.data?.mobile_verification;
+
+      if (mobileVerif?.required && mobileVerif?.challenge_token) {
+        try {
+          window.sessionStorage.setItem('ef_mobile_challenge_token', mobileVerif.challenge_token);
+        } catch {
+          // Ignore storage limitations
+        }
+        navigate('/verify-mobile', {
+          replace: true,
+          state: {
+            challengeToken: mobileVerif.challenge_token,
+            maskedPhone: mobileVerif.masked_phone,
+            phoneE164: mobileVerif.phone_e164,
+            emailVerified: false,
+            registeredEmail: submittedEmail,
+            emailDeliveryFailed: isDeliveryWarning,
+            emailNotice: res.data?.message || '',
+          },
+        });
+        return;
+      }
+
+      if (isDeliveryWarning) {
+        setLastRegisteredEmail(submittedEmail);
+        setDeliveryWarning(
+          res.data?.message ||
+            'Your account registration was saved, but we could not send the verification email right now. Please use Resend Verification shortly.'
+        );
+        setForm({
+          first_name: '',
+          last_name: '',
+          email: '',
+          phone: '',
+          user_type: 'individual',
+          password: '',
+          confirm_password: '',
+          terms: false,
+        });
+      } else if (res.ok && res.data?.status === 'success') {
+        setLastRegisteredEmail(submittedEmail);
         setSuccessMessage(
           res.data.message ||
             'Please check your email inbox for a verification link to activate your account.'
@@ -192,16 +255,53 @@ export function RegisterPage() {
           </div>
         )}
 
+        {deliveryWarning && (
+          <div
+            role="alert"
+            style={{
+              padding: '12px 14px',
+              borderRadius: '8px',
+              background: '#fffbeb',
+              border: '1px solid #f59e0b',
+              color: '#92400e',
+              marginBottom: '16px',
+            }}
+          >
+            <p style={{ margin: '0 0 8px', fontWeight: 600 }}>{deliveryWarning}</p>
+            <p style={{ margin: 0, fontSize: '0.88rem' }}>
+              Click{' '}
+              <Link
+                to={
+                  lastRegisteredEmail
+                    ? `/resend-verification?email=${encodeURIComponent(lastRegisteredEmail)}`
+                    : '/resend-verification'
+                }
+                className="text-link"
+              >
+                Resend Verification
+              </Link>{' '}
+              to request your verification link once mail service is ready.
+            </p>
+          </div>
+        )}
+
         {successMessage && (
           <div className="alert-success" role="status">
             <p style={{ margin: '0 0 8px' }}>{successMessage}</p>
             <p style={{ margin: 0, fontSize: '0.88rem' }}>
-              Once you verify your email address, you can{' '}
+              Check your inbox (and spam/junk folder). Once you verify your email address, you can{' '}
               <Link to="/login" className="text-link">
                 Sign In here
               </Link>
               . Didn&apos;t receive the email?{' '}
-              <Link to="/resend-verification" className="text-link">
+              <Link
+                to={
+                  lastRegisteredEmail
+                    ? `/resend-verification?email=${encodeURIComponent(lastRegisteredEmail)}`
+                    : '/resend-verification'
+                }
+                className="text-link"
+              >
                 Resend Verification
               </Link>
               .

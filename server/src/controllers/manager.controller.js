@@ -1,5 +1,6 @@
 const {
   ALLOWED_STATUSES,
+  ALLOWED_INQUIRY_STATUSES,
   SORT_MAP,
   getManagerDashboard,
   listActiveCollectors,
@@ -7,20 +8,14 @@ const {
   updateManagerRequest,
   resendManagerScheduleEmail,
   getFeedbackSummary,
+  listManagerInquiries,
+  updateManagerInquiryStatus,
 } = require('../services/manager.service');
-
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-const DATETIME_REGEX = /^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?$/;
-
-function normalizeDateTimeInput(value) {
-  if (value === null || value === '') return null;
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  if (!DATETIME_REGEX.test(trimmed)) return undefined;
-  const normalized = trimmed.replace('T', ' ');
-  return normalized.length === 16 ? `${normalized}:00` : normalized;
-}
+const {
+  isValidCalendarDate,
+  normalizeValidDateTimeInput,
+  parseStrictNumber,
+} = require('../utils/validators');
 
 async function getDashboard(req, res, next) {
   try {
@@ -83,10 +78,10 @@ async function listRequests(req, res, next) {
     const dateFrom = typeof req.query?.date_from === 'string' ? req.query.date_from.trim() : '';
     const dateTo = typeof req.query?.date_to === 'string' ? req.query.date_to.trim() : '';
 
-    if (dateFrom && !DATE_REGEX.test(dateFrom)) {
+    if (dateFrom && !isValidCalendarDate(dateFrom)) {
       return res.status(400).json({ status: 'error', message: 'Invalid date_from format (YYYY-MM-DD).' });
     }
-    if (dateTo && !DATE_REGEX.test(dateTo)) {
+    if (dateTo && !isValidCalendarDate(dateTo)) {
       return res.status(400).json({ status: 'error', message: 'Invalid date_to format (YYYY-MM-DD).' });
     }
     if (dateFrom && dateTo && dateFrom > dateTo) {
@@ -133,7 +128,7 @@ async function patchRequest(req, res, next) {
     }
 
     if (Object.prototype.hasOwnProperty.call(body, 'scheduled_date')) {
-      const normalized = normalizeDateTimeInput(body.scheduled_date);
+      const normalized = normalizeValidDateTimeInput(body.scheduled_date);
       if (normalized === undefined) {
         return res.status(400).json({
           status: 'error',
@@ -144,7 +139,16 @@ async function patchRequest(req, res, next) {
     }
 
     if (Object.prototype.hasOwnProperty.call(body, 'assigned_collector_id')) {
-      updates.assigned_collector_id = body.assigned_collector_id;
+      const rawCollectorId = body.assigned_collector_id;
+      if (rawCollectorId !== null && rawCollectorId !== '') {
+        const parsedId = parseStrictNumber(rawCollectorId);
+        if (!Number.isInteger(parsedId) || parsedId <= 0) {
+          return res.status(400).json({ status: 'error', message: 'Invalid collector ID.' });
+        }
+        updates.assigned_collector_id = parsedId;
+      } else {
+        updates.assigned_collector_id = null;
+      }
     }
 
     if (Object.prototype.hasOwnProperty.call(body, 'driver_name')) {
@@ -222,12 +226,18 @@ async function resendEmail(req, res, next) {
 
     const body = req.body || {};
     const overrides = {};
-    if (typeof body.scheduled_date === 'string' && body.scheduled_date.trim()) {
-      const normalized = normalizeDateTimeInput(body.scheduled_date);
+    if (
+      Object.prototype.hasOwnProperty.call(body, 'scheduled_date') &&
+      body.scheduled_date !== null &&
+      body.scheduled_date !== ''
+    ) {
+      const normalized = normalizeValidDateTimeInput(body.scheduled_date);
       if (normalized === undefined) {
         return res.status(400).json({ status: 'error', message: 'Invalid scheduled_date override.' });
       }
-      overrides.scheduled_date = normalized;
+      if (normalized) {
+        overrides.scheduled_date = normalized;
+      }
     }
     for (const key of ['driver_name', 'vehicle_number', 'assigned_to', 'admin_notes']) {
       if (typeof body[key] === 'string' && body[key].trim()) {
@@ -284,6 +294,95 @@ async function listFeedback(req, res, next) {
   }
 }
 
+async function listInquiries(req, res, next) {
+  try {
+    const pageRaw = req.query?.page;
+    const perPageRaw = req.query?.per_page;
+    const inquiryIdRaw = req.query?.inquiry_id;
+
+    const page = pageRaw !== undefined ? Number(pageRaw) : 1;
+    const perPage = perPageRaw !== undefined ? Number(perPageRaw) : 20;
+
+    if (!Number.isInteger(page) || page < 1) {
+      return res.status(400).json({ status: 'error', message: 'Invalid page parameter.' });
+    }
+    if (!Number.isInteger(perPage) || perPage < 5 || perPage > 100) {
+      return res.status(400).json({ status: 'error', message: 'Invalid per_page parameter (5-100).' });
+    }
+
+    let inquiryId = null;
+    if (inquiryIdRaw !== undefined && inquiryIdRaw !== '') {
+      inquiryId = Number(inquiryIdRaw);
+      if (!Number.isInteger(inquiryId) || inquiryId <= 0) {
+        return res.status(400).json({ status: 'error', message: 'Invalid inquiry_id parameter.' });
+      }
+    }
+
+    const status = typeof req.query?.status === 'string' ? req.query.status.trim().toLowerCase() : 'all';
+    if (status !== 'all' && !ALLOWED_INQUIRY_STATUSES.includes(status)) {
+      return res.status(400).json({ status: 'error', message: 'Invalid inquiry status filter.' });
+    }
+
+    const search = typeof req.query?.search === 'string' ? req.query.search.slice(0, 100) : '';
+    const deps = req.app.locals.managerInquiryDeps || {};
+
+    const data = await listManagerInquiries(
+      { page, perPage, status, search, inquiryId },
+      deps
+    );
+
+    return res.status(200).json({
+      status: 'success',
+      inquiries: data.inquiries,
+      summary: data.summary,
+      pagination: data.pagination,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function patchInquiry(req, res, next) {
+  try {
+    const inquiryId = Number(req.params.id);
+    if (!Number.isInteger(inquiryId) || inquiryId <= 0) {
+      return res.status(400).json({ status: 'error', message: 'Invalid inquiry ID.' });
+    }
+
+    const statusRaw = typeof req.body?.status === 'string' ? req.body.status.trim().toLowerCase() : '';
+    if (!ALLOWED_INQUIRY_STATUSES.includes(statusRaw)) {
+      return res.status(400).json({
+        status: 'error',
+        message: "Invalid inquiry status. Must be 'new', 'contacted', or 'closed'.",
+      });
+    }
+
+    const deps = req.app.locals.managerInquiryDeps || {};
+    const result = await updateManagerInquiryStatus(
+      inquiryId,
+      statusRaw,
+      req.user,
+      req.ip,
+      deps
+    );
+
+    if (!result.ok) {
+      return res.status(result.statusCode || 400).json({
+        status: 'error',
+        message: result.message,
+      });
+    }
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Inquiry status updated.',
+      inquiry: result.inquiry,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getDashboard,
   getCollectors,
@@ -291,4 +390,6 @@ module.exports = {
   patchRequest,
   resendEmail,
   listFeedback,
+  listInquiries,
+  patchInquiry,
 };

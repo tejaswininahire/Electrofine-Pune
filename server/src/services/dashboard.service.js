@@ -4,9 +4,9 @@ async function getUserDashboardData(userId) {
   const [[statsRow]] = await pool.query(
     `SELECT
        COUNT(*) AS total_pickups,
-       COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_pickups,
-       COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completed_pickups,
-       COALESCE(SUM(quantity), 0) AS total_waste
+       COALESCE(SUM(CASE WHEN LOWER(status) = 'pending' THEN 1 ELSE 0 END), 0) AS pending_pickups,
+       COALESCE(SUM(CASE WHEN LOWER(status) = 'completed' THEN 1 ELSE 0 END), 0) AS completed_pickups,
+       COALESCE(SUM(CASE WHEN LOWER(status) NOT IN ('rejected', 'cancelled') THEN quantity ELSE 0 END), 0) AS total_waste
      FROM pickup_requests
      WHERE user_id = ?`,
     [userId]

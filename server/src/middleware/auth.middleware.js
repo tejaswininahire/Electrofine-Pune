@@ -1,6 +1,14 @@
 const { pool } = require('../config/db');
 const { destroySession } = require('../config/session');
 
+function hasLoginVerification(user) {
+  if (!user) return false;
+  if (user.user_type === 'individual') {
+    return Number(user.is_verified) === 1 || Number(user.phone_verified) === 1;
+  }
+  return Number(user.is_verified) === 1;
+}
+
 function toSafeUser(row) {
   return {
     user_id: row.user_id,
@@ -11,6 +19,7 @@ function toSafeUser(row) {
     user_type: row.user_type,
     status: row.status,
     is_verified: Boolean(row.is_verified),
+    phone_verified: Boolean(row.phone_verified),
     last_login: row.last_login || null,
     created_at: row.created_at || null,
   };
@@ -32,7 +41,7 @@ async function requireAuth(req, res, next) {
     }
 
     const [rows] = await pool.query(
-      `SELECT user_id, first_name, last_name, email, phone, user_type, status, auth_version, is_verified, last_login, created_at
+      `SELECT user_id, first_name, last_name, email, phone, user_type, status, auth_version, is_verified, phone_verified, last_login, created_at
        FROM users
        WHERE user_id = ?
        LIMIT 1`,
@@ -59,7 +68,7 @@ async function requireAuth(req, res, next) {
         message: 'Session expired. Please login again.',
       });
     }
-    if (user.status !== 'active' || Number(user.is_verified) !== 1) {
+    if (user.status !== 'active' || !hasLoginVerification(user)) {
       await destroySession(req, res);
       return res.status(403).json({
         status: 'error',
@@ -76,5 +85,6 @@ async function requireAuth(req, res, next) {
 
 module.exports = {
   toSafeUser,
+  hasLoginVerification,
   requireAuth,
 };

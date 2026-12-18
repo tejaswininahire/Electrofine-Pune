@@ -8,6 +8,7 @@ import {
 } from '../../api/manager.api';
 import { fetchCsrfToken } from '../../api/auth.api';
 import { getCsrfToken } from '../../api/client';
+import { formatRequestId } from '../../utils/formatters';
 
 const PER_PAGE = 10;
 
@@ -242,7 +243,7 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
       headers.map(csvSafeCell).join(','),
       ...requests.map((r) =>
         [
-          r.request_id,
+          formatRequestId(r.request_id),
           r.name,
           r.email,
           r.phone,
@@ -483,7 +484,7 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
                       .replace(/[^a-z_]/g, '');
                     return (
                       <tr key={item.request_id}>
-                        <td>#{item.request_id}</td>
+                        <td>{formatRequestId(item.request_id)}</td>
                         <td>{item.name}</td>
                         <td>{item.waste_type}</td>
                         <td>{Number(item.quantity).toFixed(2)} kg</td>
@@ -563,7 +564,7 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
             <div className="modal-header">
               <div>
                 <h2 id="manager-request-title">
-                  Manage Request #{selectedRequest.request_id}
+                  Manage {formatRequestId(selectedRequest.request_id)}
                 </h2>
                 <span
                   className={`status-pill status-${currentModalStatus.replace(/[^a-z_]/g, '')}`}
@@ -647,7 +648,7 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
                     id="mgr-scheduled"
                     type="datetime-local"
                     value={modalForm.scheduled_date}
-                    disabled={saving || resending}
+                    disabled={saving || resending || isTerminal}
                     onChange={(event) =>
                       setModalForm((prev) => ({
                         ...prev,
@@ -662,7 +663,7 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
                   <select
                     id="mgr-collector"
                     value={modalForm.assigned_collector_id}
-                    disabled={saving || resending}
+                    disabled={saving || resending || isTerminal}
                     onChange={(event) =>
                       setModalForm((prev) => ({
                         ...prev,
@@ -686,7 +687,7 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
                     type="text"
                     maxLength={255}
                     value={modalForm.driver_name}
-                    disabled={saving || resending}
+                    disabled={saving || resending || isTerminal}
                     onChange={(event) =>
                       setModalForm((prev) => ({ ...prev, driver_name: event.target.value }))
                     }
@@ -700,7 +701,7 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
                     type="text"
                     maxLength={100}
                     value={modalForm.vehicle_number}
-                    disabled={saving || resending}
+                    disabled={saving || resending || isTerminal}
                     onChange={(event) =>
                       setModalForm((prev) => ({
                         ...prev,
@@ -718,18 +719,91 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
                   rows={3}
                   maxLength={2000}
                   value={modalForm.admin_notes}
-                  disabled={saving || resending}
+                  disabled={saving || resending || isTerminal}
                   onChange={(event) =>
                     setModalForm((prev) => ({ ...prev, admin_notes: event.target.value }))
                   }
                 />
               </div>
 
+              {selectedRequest.completion_proof && (
+                <div className="portal-card" style={{ marginTop: '12px', padding: '14px' }}>
+                  <h3 style={{ margin: '0 0 10px', fontSize: '0.95rem' }}>
+                    Collector Completion Proof
+                  </h3>
+                  <dl className="detail-grid" style={{ marginBottom: '10px' }}>
+                    <div>
+                      <dt>Collected Weight</dt>
+                      <dd>
+                        {Number(selectedRequest.completion_proof.collected_weight || 0).toFixed(2)}{' '}
+                        kg
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Captured At</dt>
+                      <dd>{formatDate(selectedRequest.completion_proof.captured_at)}</dd>
+                    </div>
+                    {selectedRequest.completion_proof.gps && (
+                      <div>
+                        <dt>GPS Coordinates</dt>
+                        <dd>
+                          {selectedRequest.completion_proof.gps.lat},{' '}
+                          {selectedRequest.completion_proof.gps.lng}
+                        </dd>
+                      </div>
+                    )}
+                    {selectedRequest.completion_proof.remarks && (
+                      <div className="detail-full">
+                        <dt>Collector Remarks</dt>
+                        <dd>{selectedRequest.completion_proof.remarks}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  {selectedRequest.completion_proof.photo_data_url && (
+                    <div style={{ marginBottom: '10px' }}>
+                      <img
+                        src={selectedRequest.completion_proof.photo_data_url}
+                        alt="Collector completion proof photo"
+                        style={{
+                          maxHeight: '180px',
+                          width: '100%',
+                          objectFit: 'contain',
+                          borderRadius: '8px',
+                          border: '1px solid #e2e8f0',
+                        }}
+                      />
+                    </div>
+                  )}
+                  {selectedRequest.completion_proof.signature_data_url && (
+                    <div>
+                      <img
+                        src={selectedRequest.completion_proof.signature_data_url}
+                        alt="Customer signature"
+                        style={{
+                          maxHeight: '90px',
+                          objectFit: 'contain',
+                          background: '#ffffff',
+                          borderRadius: '6px',
+                          border: '1px solid #e2e8f0',
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {isTerminal && (
+                <div className="alert alert-success" role="note" style={{ marginTop: '10px' }}>
+                  This pickup request is in terminal status &ldquo;{currentModalStatus}&rdquo; and is
+                  locked from further editing.
+                </div>
+              )}
+
               <div className="modal-footer-actions">
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  disabled={saving || resending}
+                  disabled={saving || resending || isTerminal}
                   onClick={handleResendEmail}
                 >
                   {resending ? 'Sending Email...' : 'Resend Schedule Email'}
@@ -737,7 +811,7 @@ export function ManagerRequestsPage({ LayoutComponent = ManagerLayout }) {
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={saving || resending}
+                  disabled={saving || resending || isTerminal}
                 >
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>

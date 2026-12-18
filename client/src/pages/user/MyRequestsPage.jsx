@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CustomerLayout } from '../../components/layout/CustomerLayout';
 import { fetchMyRequests } from '../../api/customer.api';
+import { formatRequestId } from '../../utils/formatters';
 
 const STATUS_FILTERS = [
   { key: 'all', label: 'All', countKey: 'all' },
@@ -252,7 +253,7 @@ export function MyRequestsPage() {
                     .replace(/[^a-z_]/g, '');
                   return (
                     <tr key={item.request_id}>
-                      <td>#{item.request_id}</td>
+                      <td>{formatRequestId(item.request_id)}</td>
                       <td>{item.waste_type}</td>
                       <td>{Number(item.quantity).toFixed(2)} kg</td>
                       <td className="cell-truncate" title={item.address}>
@@ -301,7 +302,7 @@ export function MyRequestsPage() {
             <div className="modal-header">
               <div>
                 <h2 id="request-detail-title">
-                  Request #{selectedRequest.request_id}
+                  {formatRequestId(selectedRequest.request_id)}
                 </h2>
                 <span
                   className={`status-pill status-${String(

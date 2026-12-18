@@ -89,6 +89,8 @@ export function CustomerLayout({ title, subtitle, unreadCountOverride, children 
   const initials =
     `${user?.first_name?.[0] || ''}${user?.last_name?.[0] || ''}`.toUpperCase() || 'U';
   const fullName = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || 'User';
+  const rawRole = String(user?.user_type || 'individual').trim().toLowerCase();
+  const roleLabel = rawRole ? rawRole.charAt(0).toUpperCase() + rawRole.slice(1) : 'Individual';
 
   const navLinkClass = ({ isActive }) =>
     isActive ? 'portal-nav-link active' : 'portal-nav-link';
@@ -134,6 +136,9 @@ export function CustomerLayout({ title, subtitle, unreadCountOverride, children 
             <NavLink to="/" end className={navLinkClass} onClick={closeMenus}>
               Home
             </NavLink>
+            <NavLink to="/dashboard" className={navLinkClass} onClick={closeMenus}>
+              Dashboard
+            </NavLink>
             <NavLink to="/my-requests" className={navLinkClass} onClick={closeMenus}>
               My Requests
             </NavLink>
@@ -144,9 +149,6 @@ export function CustomerLayout({ title, subtitle, unreadCountOverride, children 
                   {unreadCount}
                 </span>
               )}
-            </NavLink>
-            <NavLink to="/profile" className={navLinkClass} onClick={closeMenus}>
-              Profile
             </NavLink>
           </nav>
 
@@ -236,7 +238,7 @@ export function CustomerLayout({ title, subtitle, unreadCountOverride, children 
                   </span>
                   <span className="pub-profile-meta">
                     <span className="pub-profile-name">{fullName}</span>
-                    <span className="pub-profile-email">{user?.email}</span>
+                    <span className="pub-profile-email">{roleLabel}</span>
                   </span>
                   <span className="pub-profile-caret" aria-hidden="true">
                     ▾
@@ -255,29 +257,6 @@ export function CustomerLayout({ title, subtitle, unreadCountOverride, children 
                         {user?.user_type} Account
                       </span>
                     </div>
-
-                    <NavLink
-                      to="/dashboard"
-                      className={dropdownItemClass}
-                      role="menuitem"
-                      onClick={closeMenus}
-                    >
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        aria-hidden="true"
-                      >
-                        <rect x="3" y="3" width="7" height="7" rx="1" />
-                        <rect x="14" y="3" width="7" height="7" rx="1" />
-                        <rect x="14" y="14" width="7" height="7" rx="1" />
-                        <rect x="3" y="14" width="7" height="7" rx="1" />
-                      </svg>
-                      <span>Dashboard</span>
-                    </NavLink>
 
                     <NavLink
                       to="/request-pickup"
@@ -318,6 +297,27 @@ export function CustomerLayout({ title, subtitle, unreadCountOverride, children 
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                       </svg>
                       <span>Feedback</span>
+                    </NavLink>
+
+                    <NavLink
+                      to="/profile"
+                      className={dropdownItemClass}
+                      role="menuitem"
+                      onClick={closeMenus}
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                      >
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                      </svg>
+                      <span>Profile</span>
                     </NavLink>
 
                     <NavLink

@@ -43,10 +43,16 @@ function createTransporter(smtpConfig = env.smtp) {
     throw err;
   }
 
+  const port = Number(smtpConfig.port);
   return nodemailer.createTransport({
     host: smtpConfig.host,
-    port: Number(smtpConfig.port),
+    port,
     secure: Boolean(smtpConfig.secure),
+    requireTLS: !smtpConfig.secure && port === 587,
+    connectionTimeout: Number(smtpConfig.connectionTimeout) || 10000,
+    greetingTimeout: Number(smtpConfig.greetingTimeout) || 10000,
+    socketTimeout: Number(smtpConfig.socketTimeout) || 15000,
+    tls: { minVersion: 'TLSv1.2' },
     auth: {
       user: smtpConfig.user,
       pass: smtpConfig.pass,

@@ -27,13 +27,28 @@ async function sendMailSafely(mailOptions, { transporter = null, smtpConfig = en
       from: formatFromAddress(smtpConfig),
       ...mailOptions,
     });
+    const accepted = Array.isArray(info?.accepted) ? info.accepted : [];
+    const rejected = Array.isArray(info?.rejected) ? info.rejected : [];
+    if (rejected.length > 0 && accepted.length === 0) {
+      console.error(
+        `[Email] Recipient delivery rejected (rejected=${rejected.length}).`
+      );
+      return {
+        sent: false,
+        errorCode: 'EMAIL_SEND_FAILED',
+      };
+    }
     return {
       sent: true,
-      messageId: info.messageId || null,
+      messageId: info?.messageId || null,
     };
   } catch (err) {
     // Log only non-sensitive error metadata; never expose SMTP credentials or internal error details to callers
-    console.error('[Email] Send failed:', err.code || err.responseCode || 'EMAIL_ERROR');
+    console.error(
+      '[Email] Send failed:',
+      err.code || err.responseCode || 'EMAIL_ERROR',
+      err.command ? `(command=${err.command})` : ''
+    );
     return {
       sent: false,
       errorCode: 'EMAIL_SEND_FAILED',

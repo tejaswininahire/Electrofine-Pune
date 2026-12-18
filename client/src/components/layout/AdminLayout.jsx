@@ -137,6 +137,9 @@ export function AdminLayout({ title, subtitle, unreadCountOverride, children }) 
             <NavLink to="/admin/requests" className={navLinkClass} onClick={closeMenus}>
               Manage Requests
             </NavLink>
+            <NavLink to="/admin/inquiries" className={navLinkClass} onClick={closeMenus}>
+              Inquiries
+            </NavLink>
             <NavLink to="/admin/activity-logs" className={navLinkClass} onClick={closeMenus}>
               Activity Logs
             </NavLink>
@@ -199,7 +202,11 @@ export function AdminLayout({ title, subtitle, unreadCountOverride, children }) 
                         recentNotifs.map((n) => (
                           <Link
                             key={n.id}
-                            to="/admin/notifications"
+                            to={
+                              n.related_type === 'public_inquiry'
+                                ? `/admin/inquiries${n.related_id ? `?inquiryId=${n.related_id}` : ''}`
+                                : '/admin/notifications'
+                            }
                             className={`pub-bell-item ${Number(n.is_read) === 0 ? 'unread' : ''}`}
                             onClick={closeMenus}
                           >

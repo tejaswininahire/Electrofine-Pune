@@ -301,7 +301,12 @@ describe('Phase 3 Stage 3 Email Verification & Resend Tests', () => {
     assert.equal(unrelated.verification_token, unrelatedTokenHash);
   });
 
-  it('resend-verification handles email delivery failure without leaking SMTP details or account existence', async () => {
+  it('resend-verification handles email delivery failure cleanly without leaking SMTP details or overwriting previous valid token', async () => {
+    const [[beforeFail]] = await pool.query(
+      'SELECT verification_token FROM users WHERE email = ?',
+      [expiredEmail]
+    );
+
     const res = await resendVerificationEmail(expiredEmail, {
       mailOptions: {
         transporter: {
@@ -314,8 +319,58 @@ describe('Phase 3 Stage 3 Email Verification & Resend Tests', () => {
         smtpConfig: { from: 'no-reply@example.com', fromName: 'Electrofine' },
       },
     });
-    assert.equal(res.statusCode, 200);
+    assert.equal(res.ok, false);
+    assert.equal(res.statusCode, 503);
+    assert.doesNotMatch(res.message, /new verification link has been sent/i);
     assert.equal(JSON.stringify(res).includes('secret_leak_test'), false);
+
+    const [[afterFail]] = await pool.query(
+      'SELECT verification_token FROM users WHERE email = ?',
+      [expiredEmail]
+    );
+    assert.equal(afterFail.verification_token, beforeFail.verification_token);
+  });
+
+  it('blocks login before verification (403) and allows login once verified (200)', async () => {
+    const gateEmail = `v_logingate_${runId}@example.com`;
+    const gateToken = generateRandomToken(32);
+    const gatePass = 'VerifyGate@123';
+    createdEmails.push(gateEmail);
+
+    const pwHash = await hashPassword(gatePass);
+    await pool.query(
+      `INSERT INTO users (first_name, last_name, email, phone, password, user_type, status, is_verified, verification_token, verification_token_expires)
+       VALUES ('Gate', 'User', ?, '9990005555', ?, 'individual', 'active', 0, ?, DATE_ADD(NOW(), INTERVAL 24 HOUR))`,
+      [gateEmail, pwHash, sha256Hex(gateToken)]
+    );
+
+    const { cookie, csrfToken } = await getCsrf();
+
+    const preLoginRes = await trackedFetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie, 'X-CSRF-Token': csrfToken },
+      body: JSON.stringify({ email: gateEmail, password: gatePass }),
+    });
+    assert.equal(preLoginRes.status, 403);
+    const preBody = await preLoginRes.json();
+    assert.match(preBody.message, /not verified/i);
+
+    const verifyRes = await trackedFetch(`${baseUrl}/api/auth/verify-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie, 'X-CSRF-Token': csrfToken },
+      body: JSON.stringify({ token: gateToken }),
+    });
+    assert.equal(verifyRes.status, 200);
+
+    const postLoginRes = await trackedFetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie, 'X-CSRF-Token': csrfToken },
+      body: JSON.stringify({ email: gateEmail, password: gatePass }),
+    });
+    assert.equal(postLoginRes.status, 200);
+    const postBody = await postLoginRes.json();
+    assert.equal(postBody.status, 'success');
+    assert.equal(postBody.user.email, gateEmail);
   });
 
   it('enforces resend-verification rate limiting', async () => {

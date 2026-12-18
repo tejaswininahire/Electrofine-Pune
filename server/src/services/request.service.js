@@ -1,5 +1,7 @@
 const { pool } = require('../config/db');
 const { logActivity } = require('./activityLog.service');
+const { formatRequestId } = require('../utils/formatters');
+const { escapeLikePattern } = require('../utils/validators');
 
 const IN_PROGRESS_STATUSES = ['assigned', 'accepted', 'scheduled', 'in_transit'];
 
@@ -45,8 +47,8 @@ async function createPickupRequest(user, input, ipAddress, deps = {}) {
          recipient_user_id, title, message, type, is_read, is_for_admin, related_type, related_id, created_at
        ) VALUES (NULL, ?, ?, 'pickup_request', 0, 1, 'pickup_request', ?, NOW())`,
       [
-        `New pickup request (#${requestId})`,
-        `${fullName} (${user.email}) requested pickup for ${input.waste_type} - ${input.quantity} kg. Address: ${input.address}`,
+        `New pickup request (${formatRequestId(requestId)})`,
+        `${fullName} requested pickup for ${input.waste_type} - ${input.quantity} kg. Address: ${input.address}`,
         requestId,
       ]
     );
@@ -58,7 +60,7 @@ async function createPickupRequest(user, input, ipAddress, deps = {}) {
        ) VALUES (?, ?, ?, 'pickup_request', 0, 0, 'pickup_request', ?, NOW())`,
       [
         user.user_id,
-        `Your pickup request (#${requestId}) received`,
+        `Your pickup request (${formatRequestId(requestId)}) received`,
         `We received your request for ${input.waste_type} (${input.quantity} kg). We'll notify you when it's scheduled.`,
         requestId,
       ]
@@ -108,7 +110,7 @@ async function getUserPickupRequests(userId, { status = 'all', search = '' } = {
   const trimmedSearch = String(search || '').trim();
   if (trimmedSearch) {
     conditions.push('(waste_type LIKE ? OR CAST(request_id AS CHAR) LIKE ?)');
-    const pattern = `%${trimmedSearch}%`;
+    const pattern = `%${escapeLikePattern(trimmedSearch)}%`;
     params.push(pattern, pattern);
   }
 

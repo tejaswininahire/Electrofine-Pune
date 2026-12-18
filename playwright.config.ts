@@ -78,6 +78,8 @@ export default defineConfig({
       env: {
         PORT: '5055',
         CLIENT_ORIGIN: 'http://localhost:5174',
+        SMTP_HOST: '127.0.0.1',
+        SMTP_PORT: '1',
       },
     },
     {

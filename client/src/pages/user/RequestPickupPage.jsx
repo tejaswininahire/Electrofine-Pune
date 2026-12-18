@@ -4,6 +4,7 @@ import { CustomerLayout } from '../../components/layout/CustomerLayout';
 import { createPickupRequest } from '../../api/customer.api';
 import { fetchCsrfToken } from '../../api/auth.api';
 import { getCsrfToken } from '../../api/client';
+import { formatRequestId } from '../../utils/formatters';
 
 const WASTE_TYPE_OPTIONS = [
   'Laptops & Computers',
@@ -149,7 +150,7 @@ export function RequestPickupPage() {
           <div className="alert alert-success" role="status">
             <p>
               {successMessage}
-              {createdRequestId ? ` (Request #${createdRequestId})` : ''}
+              {createdRequestId ? ` (${formatRequestId(createdRequestId)})` : ''}
             </p>
             <p className="alert-action-line">
               <Link to="/my-requests" className="text-link">
